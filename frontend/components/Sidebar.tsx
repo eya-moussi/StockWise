@@ -12,6 +12,8 @@ import {
   Boxes,
   ClipboardList,
   ScrollText,
+  Users,
+  Bell,
 } from "lucide-react";
 
 const navigation = [
@@ -44,6 +46,16 @@ const navigation = [
     label: "Inventaires",
     href: "/inventory-counts",
     icon: ClipboardList,
+  },
+  {
+    label: "Alertes",
+    href: "/alerts",
+    icon: Bell,
+  },
+  {
+    label: "Utilisateurs",
+    href: "/users",
+    icon: Users,
   },
   {
     label: "Journaux d'audit",
