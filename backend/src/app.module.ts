@@ -13,6 +13,7 @@ import { LocationsModule } from './locations/locations.module';
 import { StockMovementsModule } from './stock-movements/stock-movements.module';
 import { StockLevelsModule } from './stock-levels/stock-levels.module';
 import { InventoryCountsModule } from './inventory-counts/inventory-counts.module';
+import { AlertsModule } from './alerts/alerts.module';
 import * as Joi from 'joi';
 
 
@@ -41,6 +42,7 @@ import * as Joi from 'joi';
     StockLevelsModule,
     InventoryCountsModule,
     AuditLogsModule,
+    AlertsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
