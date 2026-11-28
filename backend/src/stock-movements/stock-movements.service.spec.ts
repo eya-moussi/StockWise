@@ -36,7 +36,12 @@ describe('StockMovementsService', () => {
       $transaction: jest.fn((callback) => callback(transaction)),
     };
     anomalyDetection = {
-      detectAndRecord: jest.fn().mockResolvedValue(undefined),
+      detectAndRecord: jest.fn().mockResolvedValue({
+        status: 'normal',
+        score: 0,
+        threshold: 0,
+        modelVersion: 'v3',
+      }),
     };
     service = new StockMovementsService(
       prisma as PrismaService,
