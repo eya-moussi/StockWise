@@ -7,6 +7,12 @@ features are added only when the input contains ``timestamp``, ``product_id``,
 modeling-safe transformations are exposed separately through
 ``MODELING_CONTEXTUAL_FEATURES`` so later stages can opt in without silently
 changing the existing training/evaluation configuration here.
+
+``add_movement_context_features`` is the v3 quantity-ratio builder shared by
+the dataset generator and the inference API. It lives here with the other
+feature builders so training and production call the same implementation.
+It is intentionally not wired into ``build_features`` because that would
+change legacy training/evaluation configurations.
 """
 
 from bisect import bisect_left, insort
@@ -72,6 +78,13 @@ DEFAULT_ENTITY_COUNT = 0.0
 NO_PRIOR_GAP_MINUTES = -1.0
 DEFAULT_ENTITY_HOUR_TAIL_SCORE = 0.0
 MAX_QUANTITY_RATIO = 1e6
+
+# Parameters of the v3 movement ratio feature. These are deliberately distinct
+# from the generic entity baseline above: v3 compares a quantity with the
+# recent history of the same product, warehouse and movement type.
+MOVEMENT_WINDOW = 60
+MOVEMENT_MIN_HISTORY = 5
+MOVEMENT_MAX_RATIO = 10.0
 
 
 def _window_column(minutes):
@@ -381,6 +394,56 @@ def modeling_safe_context_features(data):
         index=data.index,
         columns=MODELING_CONTEXTUAL_FEATURES,
     )
+
+
+def add_movement_context_features(data):
+    """Add the v3 causal quantity-ratio features for movement scoring.
+
+    The feature is computed within each product/warehouse/movement-type group.
+    For every row, only previous rows in that group are used as history, so
+    callers must provide chronologically ordered data. A baseline is available
+    after ``MOVEMENT_MIN_HISTORY`` prior movements; it is the median of the
+    last ``MOVEMENT_WINDOW`` quantities. The ratio is clipped to
+    ``MOVEMENT_MAX_RATIO`` before taking the log.
+
+    This function mutates ``data`` by adding three columns:
+    ``entity_movement_quantity_ratio``, ``entity_movement_quantity_ratio_log``
+    and ``entity_movement_quantity_deviation``. The log column is the one used
+    by the production model configuration.
+    """
+    # A neutral ratio of 1.0 means "no reliable baseline yet"; log(1.0) is 0.0.
+    ratios = np.ones(len(data), dtype=float)
+
+    # sort=False keeps the caller's row order, which must already be causal.
+    for _, group in data.groupby(
+        ["product_id", "warehouse_id", "movement_type"], sort=False
+    ):
+        indices = group.index.to_numpy()
+        quantities = group["quantity"].to_numpy(dtype=float)
+        history = []
+
+        for position, quantity in enumerate(quantities):
+            # Warm-up rows keep the neutral ratio until enough history exists.
+            if len(history) >= MOVEMENT_MIN_HISTORY:
+                baseline = float(np.median(history))
+                if baseline > 0:
+                    # Clip to avoid unbounded log values from extreme quantities.
+                    ratios[indices[position]] = float(
+                        np.clip(
+                            quantity / baseline, 0.0, MOVEMENT_MAX_RATIO
+                        )
+                    )
+
+            # The current quantity becomes history only for later rows.
+            history.append(quantity)
+            if len(history) > MOVEMENT_WINDOW:
+                history.pop(0)
+
+    log_ratio = np.log(np.clip(ratios, 1e-6, None))
+    data["entity_movement_quantity_ratio"] = ratios
+    data["entity_movement_quantity_ratio_log"] = log_ratio
+    data["entity_movement_quantity_deviation"] = np.abs(log_ratio)
+    return data
 
 
 def build_features(data):
