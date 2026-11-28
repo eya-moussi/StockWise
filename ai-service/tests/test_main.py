@@ -1,5 +1,14 @@
+import math
 from datetime import datetime, timedelta
 
+import pandas as pd
+
+from features import (
+    add_movement_context_features as canonical_add_movement_context_features,
+)
+from generate_dataset_v3 import (
+    add_movement_context_features as reexported_add_movement_context_features,
+)
 from main import MovementRecord, PredictRequest, health_check, predict_payload
 
 
@@ -60,3 +69,36 @@ def test_health_reports_loaded_model_version():
     assert result["status"] == "healthy"
     assert result["model_version"] == "v3"
     assert result["threshold"] > 0
+
+
+def test_generate_dataset_v3_reexports_shared_feature_builder():
+    assert (
+        reexported_add_movement_context_features
+        is canonical_add_movement_context_features
+    )
+
+
+def test_movement_context_feature_uses_previous_movements_only():
+    data = pd.DataFrame(
+        {
+            "product_id": ["P1"] * 6,
+            "warehouse_id": ["W1"] * 6,
+            "movement_type": ["IN"] * 6,
+            "quantity": [10, 10, 10, 10, 10, 30],
+        }
+    )
+
+    result = canonical_add_movement_context_features(data)
+
+    assert result["entity_movement_quantity_ratio"].tolist() == [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        3.0,
+    ]
+    assert math.isclose(
+        result["entity_movement_quantity_ratio_log"].iloc[-1], math.log(3)
+    )
+    assert math.isclose(result["entity_movement_quantity_ratio_log"].iloc[0], 0.0)

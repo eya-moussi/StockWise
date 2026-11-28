@@ -1,9 +1,22 @@
+"""Generate the synthetic v3 dataset used by the production model.
+
+Feature engineering is centralized in ``features.py``. The v3 feature builder
+and its constants are imported here and re-exported so older callers importing
+them from this module keep working unchanged.
+"""
+
 import argparse
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from features import (
+    MOVEMENT_MAX_RATIO,
+    MOVEMENT_MIN_HISTORY,
+    MOVEMENT_WINDOW,
+    add_movement_context_features,
+)
 from generate_dataset_v2 import (
     MOVEMENT_FACTORS,
     PRODUCTS,
@@ -16,9 +29,6 @@ from generate_dataset_v2 import (
 OUTPUT_DIR = Path(__file__).parent / "data"
 OUTPUT_FILE = OUTPUT_DIR / "ifc_synthetic_dataset_v3.csv"
 QUANTITY_STRENGTH = 3.0
-MOVEMENT_WINDOW = 60
-MOVEMENT_MIN_HISTORY = 5
-MOVEMENT_MAX_RATIO = 10.0
 
 
 def amplify_quantity_anomalies(data, strength=QUANTITY_STRENGTH):
@@ -39,33 +49,8 @@ def amplify_quantity_anomalies(data, strength=QUANTITY_STRENGTH):
     data["quantity"] = data["quantity"].clip(lower=1).astype(int)
     return _add_context_columns(data)
 
-
-def add_movement_context_features(data):
-    ratios = np.ones(len(data), dtype=float)
-    for _, group in data.groupby(
-        ["product_id", "warehouse_id", "movement_type"], sort=False
-    ):
-        indices = group.index.to_numpy()
-        quantities = group["quantity"].to_numpy(dtype=float)
-        history = []
-        for position, quantity in enumerate(quantities):
-            if len(history) >= MOVEMENT_MIN_HISTORY:
-                baseline = float(np.median(history))
-                if baseline > 0:
-                    ratios[indices[position]] = float(
-                        np.clip(
-                            quantity / baseline, 0.0, MOVEMENT_MAX_RATIO
-                        )
-                    )
-            history.append(quantity)
-            if len(history) > MOVEMENT_WINDOW:
-                history.pop(0)
-
-    log_ratio = np.log(np.clip(ratios, 1e-6, None))
-    data["entity_movement_quantity_ratio"] = ratios
-    data["entity_movement_quantity_ratio_log"] = log_ratio
-    data["entity_movement_quantity_deviation"] = np.abs(log_ratio)
-    return data
+# Kept as an import from features.py: the ratio builder is shared by the
+# dataset generator and the inference API, so it must have a single definition.
 
 
 def generate_dataset_v3(generator=None):
