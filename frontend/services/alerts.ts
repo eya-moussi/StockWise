@@ -64,9 +64,29 @@ export interface ReviewAlertInput {
   comment: string;
 }
 
+function toIsoTimestamp(value: string): string {
+  const parsed = new Date(value);
+
+  return Number.isNaN(parsed.getTime()) ? value : parsed.toISOString();
+}
+
+function serializeFilters(filters?: AlertFilters): AlertFilters | undefined {
+  if (!filters) {
+    return undefined;
+  }
+
+  return {
+    ...filters,
+    ...(filters.from ? { from: toIsoTimestamp(filters.from) } : {}),
+    ...(filters.to ? { to: toIsoTimestamp(filters.to) } : {}),
+  };
+}
+
 export const alertsService = {
   getAll: async (filters?: AlertFilters): Promise<Alert[]> => {
-    const response = await api.get<Alert[]>("/alerts", { params: filters });
+    const response = await api.get<Alert[]>("/alerts", {
+      params: serializeFilters(filters),
+    });
     return response.data;
   },
 

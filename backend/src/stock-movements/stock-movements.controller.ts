@@ -93,6 +93,12 @@ findAll(
   return this.stockMovementsService.findAll(query);
 }
 
+  @Get('dashboard')
+  @Roles('ADMIN', 'STOCK_MANAGER', 'VIEWER')
+  findDashboardMovements() {
+    return this.stockMovementsService.findDashboardMovements();
+  }
+
 @Post('transfer')
 @Roles('ADMIN', 'STOCK_MANAGER')
 transfer(

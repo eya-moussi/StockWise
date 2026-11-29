@@ -54,4 +54,3 @@ describe('UsersController', () => {
     expect(roles).toBeUndefined();
   });
 });
-

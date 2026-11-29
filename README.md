@@ -33,7 +33,8 @@ npx prisma db seed
 npm run start:dev
 ```
 
-API : http://localhost:3001  
+API : http://localhost:3001
+
 Swagger : http://localhost:3001/api/docs
 
 ### Frontend

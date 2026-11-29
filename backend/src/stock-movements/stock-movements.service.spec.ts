@@ -33,8 +33,12 @@ describe('StockMovementsService', () => {
       product: { findUnique: jest.fn().mockResolvedValue({ id: 1 }) },
       warehouse: { findUnique: jest.fn().mockResolvedValue({ id: 1 }) },
       location: { findFirst: jest.fn().mockResolvedValue({ id: 1 }) },
-      $transaction: jest.fn((callback) => callback(transaction)),
+      stockMovement: { findMany: jest.fn().mockResolvedValue([]) },
+      $transaction: jest.fn((arg) =>
+        Array.isArray(arg) ? Promise.all(arg) : arg(transaction),
+      ),
     };
+    prisma.stockMovement.count = jest.fn().mockResolvedValue(0);
     anomalyDetection = {
       detectAndRecord: jest.fn().mockResolvedValue({
         status: 'normal',
@@ -302,6 +306,55 @@ describe('StockMovementsService', () => {
     },
   );
 
+  describe('findAll', () => {
+    it('orders movements by createdAt desc, then id desc', async () => {
+      await service.findAll({});
+
+      expect(prisma.stockMovement.findMany).toHaveBeenCalledWith({
+        where: {},
+        orderBy: [
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
+        include: {
+          product: true,
+          warehouse: true,
+          location: true,
+        },
+      });
+    });
+  });
+
+  describe('findDashboardMovements', () => {
+    it('returns the latest five movements and total count', async () => {
+      const data = [
+        { id: 2, createdAt: new Date('2026-01-02T00:00:00.000Z') },
+        { id: 1, createdAt: new Date('2026-01-01T00:00:00.000Z') },
+      ];
+      prisma.stockMovement.findMany.mockResolvedValueOnce(data);
+      prisma.stockMovement.count.mockResolvedValueOnce(12);
+
+      const result = await service.findDashboardMovements();
+
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.stockMovement.findMany).toHaveBeenCalledWith({
+        take: 5,
+        orderBy: [
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
+        include: {
+          product: true,
+          warehouse: true,
+          location: true,
+        },
+      });
+      expect(prisma.stockMovement.count).toHaveBeenCalledTimes(1);
+      expect(prisma.stockMovement.count).toHaveBeenCalledWith();
+      expect(result).toEqual({ data, total: 12 });
+    });
+  });
+
   // --- Tests complémentaires ajoutés lors de l'audit J3 ---
   // Objectif : sécuriser les entrées et vérifier le comportement de findAll.
 
@@ -350,9 +403,7 @@ describe('StockMovementsService', () => {
   });
 
   it('findAll applies product, warehouse and location filters', async () => {
-    // On attache un mock de findMany à l'objet prisma existant.
-    const findMany = jest.fn().mockResolvedValue([]);
-    prisma.stockMovement = { findMany };
+    const findMany = prisma.stockMovement.findMany;
 
     await service.findAll({ productId: 3, warehouseId: 4, locationId: 5 });
 
@@ -363,7 +414,10 @@ describe('StockMovementsService', () => {
           warehouseId: 4,
           locationId: 5,
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
         include: {
           product: true,
           warehouse: true,

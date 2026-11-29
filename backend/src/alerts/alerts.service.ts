@@ -38,12 +38,12 @@ export class AlertsService {
   findAll(query: QueryAlertsDto) {
     const where: Prisma.AlertWhereInput = {
       status: query.status,
+      createdAt: {
+        gte: query.from,
+        lte: query.to,
+      },
       movement: {
         productId: query.productId,
-        createdAt: {
-          gte: query.from,
-          lte: query.to,
-        },
       },
     };
 
