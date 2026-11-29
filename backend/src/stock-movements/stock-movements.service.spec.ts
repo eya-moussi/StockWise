@@ -354,4 +354,76 @@ describe('StockMovementsService', () => {
       expect(result).toEqual({ data, total: 12 });
     });
   });
+
+  // --- Tests complémentaires ajoutés lors de l'audit J3 ---
+  // Objectif : sécuriser les entrées et vérifier le comportement de findAll.
+
+  it('rejects IN movement with a non-integer quantity', async () => {
+    // Une quantité décimale pourrait corrompre le stock : on bloque avant toute transaction.
+    await expect(
+      service.create({ ...movement, quantity: 1.5 }, 7),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects OUT movement with zero quantity', async () => {
+    await expect(
+      service.create({ ...movement, type: StockMovementType.OUT, quantity: 0 }, 7),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects movement when the product does not exist', async () => {
+    // Simule un produit introuvable : le service doit lever NotFoundException.
+    prisma.product.findUnique.mockResolvedValue(null);
+
+    await expect(service.create(movement, 7)).rejects.toBeInstanceOf(Error);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects movement when the warehouse does not exist', async () => {
+    // Simule un entrepôt introuvable.
+    prisma.warehouse.findUnique.mockResolvedValue(null);
+
+    await expect(service.create(movement, 7)).rejects.toBeInstanceOf(Error);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects location that does not belong to the selected warehouse', async () => {
+    // Une localité doit appartenir à l'entrepôt choisi pour éviter les mouvements incohérents.
+    prisma.location.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.create({ ...movement, locationId: 99 }, 7),
+    ).rejects.toBeInstanceOf(Error);
+
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('findAll applies product, warehouse and location filters', async () => {
+    const findMany = prisma.stockMovement.findMany;
+
+    await service.findAll({ productId: 3, warehouseId: 4, locationId: 5 });
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          productId: 3,
+          warehouseId: 4,
+          locationId: 5,
+        },
+        orderBy: [
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
+        include: {
+          product: true,
+          warehouse: true,
+          location: true,
+        },
+      }),
+    );
+  });
 });
