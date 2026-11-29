@@ -31,9 +31,9 @@ describe('AlertsService', () => {
       expect.objectContaining({
         where: {
           status: undefined,
+          createdAt: { gte: undefined, lte: undefined },
           movement: {
             productId: undefined,
-            createdAt: { gte: undefined, lte: undefined },
           },
         },
         orderBy: { createdAt: 'desc' },
@@ -58,14 +58,38 @@ describe('AlertsService', () => {
       expect.objectContaining({
         where: {
           status: AlertStatus.TO_VERIFY,
+          createdAt: { gte: from, lte: to },
           movement: {
             productId: 4,
-            createdAt: { gte: from, lte: to },
           },
         },
+        orderBy: { createdAt: 'desc' },
         take: 25,
       }),
     );
+
+    const where = prisma.alert.findMany.mock.calls[0][0].where;
+    expect(where.movement).toEqual({ productId: 4 });
+    expect(where.movement).not.toHaveProperty('createdAt');
+  });
+
+  it('filters by alert creation date rather than movement creation date', async () => {
+    const movementCreatedAt = new Date('2026-10-31T23:59:00.000Z');
+    const alertCreatedAt = new Date('2026-11-25T18:30:00.000Z');
+    const from = new Date('2026-11-25T00:00:00.000Z');
+    const to = new Date('2026-11-26T00:00:00.000Z');
+
+    await service.findAll({ from, to });
+
+    const call = prisma.alert.findMany.mock.calls[0][0];
+
+    expect(movementCreatedAt.getTime()).toBeLessThan(from.getTime());
+    expect(alertCreatedAt.getTime()).toBeGreaterThanOrEqual(from.getTime());
+    expect(alertCreatedAt.getTime()).toBeLessThanOrEqual(to.getTime());
+    expect(call.where.createdAt).toEqual({ gte: from, lte: to });
+    expect(call.where.movement).not.toHaveProperty('createdAt');
+    expect(call.orderBy).toEqual({ createdAt: 'desc' });
+    expect(call.take).toBe(100);
   });
 
   it('records the decision, comment, reviewer and processing date', async () => {

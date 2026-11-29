@@ -11,6 +11,7 @@ describe('StockMovementsController', () => {
     transfer: jest.Mock;
     createCorrection: jest.Mock;
     createReturn: jest.Mock;
+    findDashboardMovements: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -19,6 +20,7 @@ describe('StockMovementsController', () => {
       transfer: jest.fn(),
       createCorrection: jest.fn(),
       createReturn: jest.fn(),
+      findDashboardMovements: jest.fn(),
     };
     const module: TestingModule = await Test.createTestingModule({
       controllers: [StockMovementsController],
@@ -84,5 +86,11 @@ describe('StockMovementsController', () => {
     expect(service.transfer).toHaveBeenCalledWith(transfer, 31);
     expect(service.createCorrection).toHaveBeenCalledWith(correction, 31);
     expect(service.createReturn).toHaveBeenCalledWith(returned, 31);
+  });
+
+  it('delegates dashboard movements to the dashboard service method', () => {
+    controller.findDashboardMovements();
+
+    expect(service.findDashboardMovements).toHaveBeenCalledTimes(1);
   });
 });

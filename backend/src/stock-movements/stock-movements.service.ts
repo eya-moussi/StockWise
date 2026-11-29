@@ -260,14 +260,35 @@ export class StockMovementsService {
         ...(warehouseId && { warehouseId }),
         ...(locationId && { locationId }),
       },
-      orderBy: {
-        createdAt: 'desc',
-      },
+      orderBy: [
+        { createdAt: 'desc' },
+        { id: 'desc' },
+      ],
       include: {
         product: true,
         warehouse: true,
         location: true,
       },
     });
+  }
+
+  async findDashboardMovements() {
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.stockMovement.findMany({
+        take: 5,
+        orderBy: [
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
+        include: {
+          product: true,
+          warehouse: true,
+          location: true,
+        },
+      }),
+      this.prisma.stockMovement.count(),
+    ]);
+
+    return { data, total };
   }
 }
