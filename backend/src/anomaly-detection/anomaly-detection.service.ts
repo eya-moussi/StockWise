@@ -89,6 +89,7 @@ function parsePredictionResponse(value: unknown): PredictionResponse | null {
   if (
     !isFiniteNumber(candidate.score) ||
     !isFiniteNumber(candidate.threshold) ||
+    candidate.threshold <= 0 ||
     typeof candidate.is_anomaly !== 'boolean' ||
     typeof candidate.model_version !== 'string' ||
     candidate.model_version.trim().length === 0

@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
+import { RoleName } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto';
@@ -19,7 +20,7 @@ interface UserWithRole {
   updatedAt: Date;
   role: {
     id: number;
-    name: string;
+    name: RoleName;
   };
 }
 
@@ -49,7 +50,7 @@ export class UsersService {
       throw new NotFoundException('Utilisateur introuvable');
     }
 
-    return this.toResponse(user as UserWithRole);
+    return this.toResponse(user);
   }
 
   // Retourne l'utilisateur connecté à partir de son email.
@@ -63,7 +64,7 @@ export class UsersService {
       throw new NotFoundException('Utilisateur introuvable');
     }
 
-    return this.toResponse(user as UserWithRole);
+    return this.toResponse(user);
   }
 
   // Met à jour les informations d'un utilisateur (nom, email ou rôle).
@@ -91,11 +92,14 @@ export class UsersService {
       include: { role: true },
     });
 
-    return this.toResponse(updated as UserWithRole);
+    return this.toResponse(updated);
   }
 
   // Change le rôle d'un utilisateur : opération sensible réservée à ADMIN.
-  async updateRole(id: number, dto: UpdateUserRoleDto): Promise<UserResponseDto> {
+  async updateRole(
+    id: number,
+    dto: UpdateUserRoleDto,
+  ): Promise<UserResponseDto> {
     await this.ensureUserExists(id);
     await this.ensureRoleExists(dto.roleId);
 
@@ -105,7 +109,7 @@ export class UsersService {
       include: { role: true },
     });
 
-    return this.toResponse(updated as UserWithRole);
+    return this.toResponse(updated);
   }
 
   // Supprime un utilisateur.

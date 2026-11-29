@@ -6,6 +6,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+import pytest
 from sklearn.metrics import (
     average_precision_score,
     confusion_matrix,
@@ -657,3 +658,32 @@ def test_saved_model_hash_remains_unchanged():
     after = hashlib.sha256(MODEL_FILE.read_bytes()).hexdigest()
     assert before == EXPECTED_MODEL_SHA256
     assert after == before
+
+
+def test_saved_v3_evaluation_reproduces_config_metrics():
+    if str(AI_SERVICE_DIR) not in sys.path:
+        sys.path.insert(0, str(AI_SERVICE_DIR))
+    import evaluate_v3
+
+    model, config = evaluate_v3.load_artifacts()
+    data = evaluate_v3.load_scored_dataset()
+    test = data.iloc[-int(config["split_rows"]["test"]):].reset_index(drop=True)
+    scores, metrics, categories = evaluate_v3.evaluate_saved_model(
+        model, config, test
+    )
+
+    for key in evaluate_v3.METRIC_KEYS:
+        assert metrics[key] == pytest.approx(
+            config["test_metrics"][key], abs=1e-12
+        )
+
+    assert list(categories["category"]) == [
+        item["category"] for item in config["categories"]
+    ]
+    for _, row in categories.iterrows():
+        expected = next(
+            item
+            for item in config["categories"]
+            if item["category"] == row["category"]
+        )
+        assert row["recall"] == pytest.approx(expected["recall"], abs=1e-12)
