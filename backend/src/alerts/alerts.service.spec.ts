@@ -1,83 +1,123 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { AlertsService } from './alerts.service';
+import { AlertStatus, Prisma } from '@prisma/client';
+
 import { PrismaService } from '../prisma/prisma.service';
+import { AlertsService } from './alerts.service';
 
 describe('AlertsService', () => {
+  let prisma: {
+    alert: {
+      findMany: jest.Mock;
+      findUnique: jest.Mock;
+      update: jest.Mock<Promise<unknown>, [Prisma.AlertUpdateArgs]>;
+    };
+  };
   let service: AlertsService;
-  let prisma: any;
 
-  beforeEach(async () => {
+  beforeEach(() => {
     prisma = {
-      stockLevel: {
+      alert: {
         findMany: jest.fn().mockResolvedValue([]),
-      },
-      stockMovement: {
-        findMany: jest.fn().mockResolvedValue([]),
+        findUnique: jest.fn(),
+        update: jest.fn<Promise<unknown>, [Prisma.AlertUpdateArgs]>(),
       },
     };
+    service = new AlertsService(prisma as unknown as PrismaService);
+  });
 
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        AlertsService,
-        {
-          provide: PrismaService,
-          useValue: prisma,
+  it('lists alerts with filters, product history and a default limit', async () => {
+    await service.findAll({});
+
+    expect(prisma.alert.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          status: undefined,
+          movement: {
+            productId: undefined,
+            createdAt: { gte: undefined, lte: undefined },
+          },
         },
-      ],
-    }).compile();
-
-    service = module.get<AlertsService>(AlertsService);
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
-  it('returns only stock levels below the product minimum threshold', async () => {
-    prisma.stockLevel.findMany.mockResolvedValue([
-      {
-        productId: 1,
-        warehouseId: 1,
-        quantity: 3,
-        product: { id: 1, name: 'Produit A', reference: 'REF-A', minStock: 5 },
-        warehouse: { id: 1, name: 'Entrepôt principal' },
-      },
-      {
-        productId: 2,
-        warehouseId: 1,
-        quantity: 10,
-        product: { id: 2, name: 'Produit B', reference: 'REF-B', minStock: 5 },
-        warehouse: { id: 1, name: 'Entrepôt principal' },
-      },
-    ]);
-    prisma.stockMovement.findMany.mockResolvedValue([]);
-
-    const result = await service.findAll();
-
-    expect(result.lowStock).toHaveLength(1);
-    expect(result.lowStock[0].productName).toBe('Produit A');
-    expect(result.lowStock[0].missingQuantity).toBe(2);
-  });
-
-  it('returns the 10 most recent movements ordered by date', async () => {
-    prisma.stockLevel.findMany.mockResolvedValue([]);
-    prisma.stockMovement.findMany.mockResolvedValue([
-      {
-        id: 1,
-        type: 'IN',
-        quantity: 5,
-        createdAt: new Date('2026-11-18T10:00:00Z'),
-        product: { name: 'Produit A' },
-        warehouse: { name: 'Entrepôt principal' },
-      },
-    ]);
-
-    const result = await service.findAll();
-
-    expect(result.recentMovements).toHaveLength(1);
-    expect(result.recentMovements[0].type).toBe('IN');
-    expect(prisma.stockMovement.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ take: 10, orderBy: { createdAt: 'desc' } }),
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      }),
     );
+  });
+
+  it('applies status, product and date filters', async () => {
+    const from = new Date('2026-11-01T00:00:00Z');
+    const to = new Date('2026-11-26T00:00:00Z');
+
+    await service.findAll({
+      status: AlertStatus.TO_VERIFY,
+      productId: 4,
+      from,
+      to,
+      limit: 25,
+    });
+
+    expect(prisma.alert.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          status: AlertStatus.TO_VERIFY,
+          movement: {
+            productId: 4,
+            createdAt: { gte: from, lte: to },
+          },
+        },
+        take: 25,
+      }),
+    );
+  });
+
+  it('records the decision, comment, reviewer and processing date', async () => {
+    prisma.alert.findUnique.mockResolvedValue({
+      id: 7,
+      status: AlertStatus.TO_VERIFY,
+    });
+    prisma.alert.update.mockResolvedValue({ id: 7 });
+
+    await service.review(
+      7,
+      { status: AlertStatus.CONFIRMED, comment: 'Anomalie confirmée' },
+      12,
+    );
+
+    expect(prisma.alert.update).toHaveBeenCalledTimes(1);
+    const call = prisma.alert.update.mock.calls[0][0];
+    expect(call.where).toEqual({ id: 7 });
+    expect(call.data).toMatchObject({
+      status: AlertStatus.CONFIRMED,
+      comment: 'Anomalie confirmée',
+      processedById: 12,
+    });
+    expect(call.data.processedAt).toBeInstanceOf(Date);
+  });
+
+  it('rejects an unknown alert', async () => {
+    prisma.alert.findUnique.mockResolvedValue(null);
+
+    await expect(
+      service.review(
+        99,
+        { status: AlertStatus.NORMAL, comment: 'Erreur modèle' },
+        12,
+      ),
+    ).rejects.toThrow('Alert not found');
+    expect(prisma.alert.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects a second review', async () => {
+    prisma.alert.findUnique.mockResolvedValue({
+      id: 7,
+      status: AlertStatus.CONFIRMED,
+    });
+
+    await expect(
+      service.review(
+        7,
+        { status: AlertStatus.NORMAL, comment: 'Changement' },
+        12,
+      ),
+    ).rejects.toThrow('Alert has already been reviewed');
+    expect(prisma.alert.update).not.toHaveBeenCalled();
   });
 });

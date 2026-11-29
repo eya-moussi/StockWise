@@ -1,47 +1,77 @@
 import api from "@/lib/api";
 
-// Alerte de stock bas renvoyée par le backend.
-export interface LowStockAlert {
-  productId: number;
-  productName: string;
-  productReference: string;
-  warehouseId: number;
-  warehouseName: string;
-  currentQuantity: number;
-  minStock: number;
-  missingQuantity: number;
+export type AlertStatus = "TO_VERIFY" | "CONFIRMED" | "NORMAL";
+
+export type ReviewStatus = Extract<AlertStatus, "CONFIRMED" | "NORMAL">;
+
+export interface AlertUser {
+  id: number;
+  fullName: string;
+  email: string;
 }
 
-// Mouvement de stock récent renvoyé par le backend.
-export interface RecentMovement {
+export interface AlertHistoryMovement {
   id: number;
   type: string;
   quantity: number;
-  productName: string;
-  warehouseName: string;
   createdAt: string;
+  warehouse: { name: string };
 }
 
-// Réponse complète de l'endpoint /alerts.
-export interface AlertsResponse {
-  lowStock: LowStockAlert[];
-  recentMovements: RecentMovement[];
+export interface AlertMovement {
+  id: number;
+  type: string;
+  quantity: number;
+  reference: string | null;
+  reason: string | null;
+  createdAt: string;
+  product: {
+    id: number;
+    name: string;
+    reference: string;
+    stockMovements: AlertHistoryMovement[];
+  };
+  warehouse: { id: number; name: string };
+  location: { id: number; code: string; name: string } | null;
+  createdBy: AlertUser | null;
 }
 
-// Service de récupération des alertes.
+export interface Alert {
+  id: number;
+  movementId: number;
+  score: number;
+  threshold: number;
+  modelVersion: string;
+  isAnomaly: boolean;
+  status: AlertStatus;
+  comment: string | null;
+  processedById: number | null;
+  processedBy: AlertUser | null;
+  processedAt: string | null;
+  createdAt: string;
+  movement: AlertMovement;
+}
+
+export interface AlertFilters {
+  status?: AlertStatus;
+  productId?: number;
+  from?: string;
+  to?: string;
+}
+
+export interface ReviewAlertInput {
+  status: ReviewStatus;
+  comment: string;
+}
+
 export const alertsService = {
-  getAll: async (): Promise<AlertsResponse> => {
-    const response = await api.get<AlertsResponse>("/alerts");
+  getAll: async (filters?: AlertFilters): Promise<Alert[]> => {
+    const response = await api.get<Alert[]>("/alerts", { params: filters });
     return response.data;
   },
-};
 
-// Libellés lisibles pour les types de mouvements.
-export const movementLabels: Record<string, string> = {
-  IN: "Entrée",
-  OUT: "Sortie",
-  TRANSFER: "Transfert",
-  RETURN_CLIENT: "Retour client",
-  RETURN_SUPPLIER: "Retour fournisseur",
-  CORRECTION: "Correction",
+  review: async (id: number, data: ReviewAlertInput): Promise<Alert> => {
+    const response = await api.patch<Alert>(`/alerts/${id}/review`, data);
+    return response.data;
+  },
 };

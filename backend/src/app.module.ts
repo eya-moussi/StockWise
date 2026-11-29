@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuditLogsModule } from './audit-logs/audit-logs.module';
+import { AnomalyDetectionModule } from './anomaly-detection/anomaly-detection.module';
+import { AlertsModule } from './alerts/alerts.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -13,24 +15,19 @@ import { LocationsModule } from './locations/locations.module';
 import { StockMovementsModule } from './stock-movements/stock-movements.module';
 import { StockLevelsModule } from './stock-levels/stock-levels.module';
 import { InventoryCountsModule } from './inventory-counts/inventory-counts.module';
-import { AlertsModule } from './alerts/alerts.module';
 import * as Joi from 'joi';
-
 
 @Module({
   imports: [
     ConfigModule.forRoot({
-  isGlobal: true,
+      isGlobal: true,
 
-  validationSchema: Joi.object({
+      validationSchema: Joi.object({
+        DATABASE_URL: Joi.string().required(),
 
-    DATABASE_URL: Joi.string().required(),
-
-    JWT_SECRET: Joi.string().required(),
-
-  }),
-
-}),
+        JWT_SECRET: Joi.string().required(),
+      }),
+    }),
     PrismaModule,
     AuthModule,
     UsersModule,
@@ -42,6 +39,7 @@ import * as Joi from 'joi';
     StockLevelsModule,
     InventoryCountsModule,
     AuditLogsModule,
+    AnomalyDetectionModule,
     AlertsModule,
   ],
   controllers: [AppController],

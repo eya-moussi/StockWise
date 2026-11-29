@@ -47,14 +47,14 @@ export class InventoryCountsController {
 
 
   @Get()
-  @Roles('ADMIN', 'STOCK_MANAGER', 'VIEWER')
+  @Roles('ADMIN', 'STOCK_MANAGER')
   findAll() {
     return this.inventoryCountsService.findAll();
   }
 
 
   @Get(':id')
-  @Roles('ADMIN', 'STOCK_MANAGER', 'VIEWER')
+  @Roles('ADMIN', 'STOCK_MANAGER')
   findOne(
     @Param('id') id: string,
   ) {

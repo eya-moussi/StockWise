@@ -63,6 +63,7 @@ npm run build
 - `docs/guide-utilisateur.md` : guide par rôle.
 - `docs/checklist-securite.md` : contrôles sécurité/RBAC mis en place.
 - `scripts/demo-rbac.sh` : démonstration du contrôle d'accès par rôle.
+- `ai-service/` : service Python de détection d'anomalies (Isolation Forest).
 
 ## Version
 
