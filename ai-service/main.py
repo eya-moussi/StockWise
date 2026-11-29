@@ -37,7 +37,7 @@ MovementType = Literal[
 class MovementRecord(BaseModel):
     id: int | None = None
     type: MovementType
-    quantity: int
+    quantity: int = Field(gt=0)
     product_id: str
     warehouse_id: str
     timestamp: datetime

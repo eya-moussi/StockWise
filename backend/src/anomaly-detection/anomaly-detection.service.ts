@@ -19,6 +19,26 @@ type PredictionResponse = {
   model_version: string;
 };
 
+const AI_REQUEST_TIMEOUT_MS = 5_000;
+
+function isPredictionResponse(value: unknown): value is PredictionResponse {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.score === 'number' &&
+    Number.isFinite(candidate.score) &&
+    typeof candidate.threshold === 'number' &&
+    Number.isFinite(candidate.threshold) &&
+    candidate.threshold > 0 &&
+    typeof candidate.is_anomaly === 'boolean' &&
+    typeof candidate.model_version === 'string' &&
+    candidate.model_version.length > 0
+  );
+}
+
 @Injectable()
 export class AnomalyDetectionService {
   private readonly logger = new Logger(AnomalyDetectionService.name);
@@ -51,53 +71,69 @@ export class AnomalyDetectionService {
         },
       });
 
-      const response = await fetch(`${this.aiServiceUrl}/predict`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          movement: {
-            id: movement.id,
-            type: movement.type,
-            quantity: movement.quantity,
-            product_id: String(movement.productId),
-            warehouse_id: String(movement.warehouseId),
-            timestamp: movement.createdAt.toISOString(),
+      const controller = new AbortController();
+      const timeout = setTimeout(
+        () => controller.abort(),
+        AI_REQUEST_TIMEOUT_MS,
+      );
+
+      try {
+        const response = await fetch(`${this.aiServiceUrl}/predict`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            movement: {
+              id: movement.id,
+              type: movement.type,
+              quantity: movement.quantity,
+              product_id: String(movement.productId),
+              warehouse_id: String(movement.warehouseId),
+              timestamp: movement.createdAt.toISOString(),
+            },
+            history: [...history].reverse().map((item) => ({
+              type: item.type,
+              quantity: item.quantity,
+              product_id: String(item.productId),
+              warehouse_id: String(item.warehouseId),
+              timestamp: item.createdAt.toISOString(),
+            })),
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error(
+            `AI service responded with status ${response.status}`,
+          );
+        }
+
+        const payload: unknown = await response.json();
+        if (!isPredictionResponse(payload)) {
+          throw new Error('AI service returned an invalid prediction payload');
+        }
+        if (!payload.is_anomaly) {
+          return;
+        }
+
+        await this.prisma.alert.upsert({
+          where: { movementId: movement.id },
+          create: {
+            movementId: movement.id,
+            score: payload.score,
+            threshold: payload.threshold,
+            modelVersion: payload.model_version,
+            isAnomaly: true,
           },
-          history: history.reverse().map((item) => ({
-            type: item.type,
-            quantity: item.quantity,
-            product_id: String(item.productId),
-            warehouse_id: String(item.warehouseId),
-            timestamp: item.createdAt.toISOString(),
-          })),
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`AI service responded with status ${response.status}`);
+          update: {
+            score: payload.score,
+            threshold: payload.threshold,
+            modelVersion: payload.model_version,
+            isAnomaly: true,
+          },
+        });
+      } finally {
+        clearTimeout(timeout);
       }
-
-      const prediction = (await response.json()) as PredictionResponse;
-      if (!prediction.is_anomaly) {
-        return;
-      }
-
-      await this.prisma.alert.upsert({
-        where: { movementId: movement.id },
-        create: {
-          movementId: movement.id,
-          score: prediction.score,
-          threshold: prediction.threshold,
-          modelVersion: prediction.model_version,
-          isAnomaly: true,
-        },
-        update: {
-          score: prediction.score,
-          threshold: prediction.threshold,
-          modelVersion: prediction.model_version,
-          isAnomaly: true,
-        },
-      });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.warn(
