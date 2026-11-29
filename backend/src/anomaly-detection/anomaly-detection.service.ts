@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { StockMovementType as PrismaStockMovementType } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -65,6 +66,18 @@ function normalizeAiServiceUrl(value: string | undefined): string {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
+}
+
+function normalizeAiMovementType(type: string): string {
+  if (type === PrismaStockMovementType.RETURN_CLIENT) {
+    return PrismaStockMovementType.IN;
+  }
+
+  if (type === PrismaStockMovementType.RETURN_SUPPLIER) {
+    return PrismaStockMovementType.OUT;
+  }
+
+  return type;
 }
 
 function parsePredictionResponse(value: unknown): PredictionResponse | null {
@@ -150,14 +163,14 @@ export class AnomalyDetectionService {
           body: JSON.stringify({
             movement: {
               id: movement.id,
-              type: movement.type,
+              type: normalizeAiMovementType(movement.type),
               quantity: movement.quantity,
               product_id: String(movement.productId),
               warehouse_id: String(movement.warehouseId),
               timestamp: movement.createdAt.toISOString(),
             },
-            history: history.reverse().map((item) => ({
-              type: item.type,
+            history: [...history].reverse().map((item) => ({
+              type: normalizeAiMovementType(item.type),
               quantity: item.quantity,
               product_id: String(item.productId),
               warehouse_id: String(item.warehouseId),

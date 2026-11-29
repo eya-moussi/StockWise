@@ -60,21 +60,27 @@ export class StockMovementsService {
   async createReturn(dto: CreateReturnDto, createdById: number) {
     const type =
       dto.type === ReturnType.RETURN_CLIENT
+        ? PrismaStockMovementType.RETURN_CLIENT
+        : PrismaStockMovementType.RETURN_SUPPLIER;
+    const stockEffectType =
+      dto.type === ReturnType.RETURN_CLIENT
         ? PrismaStockMovementType.IN
         : PrismaStockMovementType.OUT;
 
-    return this.createMovement(dto, type, createdById);
+    return this.createMovement(dto, type, createdById, stockEffectType);
   }
 
   private async createMovement(
     input: StockMovementInput,
     type: PrismaStockMovementType,
     createdById: number,
+    stockEffectType: PrismaStockMovementType = type,
   ) {
     const { productId, warehouseId, locationId, quantity, reference, reason } =
       input;
 
-    const isCorrection = type === PrismaStockMovementType.CORRECTION;
+    const isCorrection =
+      stockEffectType === PrismaStockMovementType.CORRECTION;
     if (
       !Number.isInteger(quantity) ||
       (isCorrection ? quantity === 0 : quantity <= 0)
@@ -111,7 +117,8 @@ export class StockMovementsService {
 
     const movement = await this.prisma.$transaction(async (tx) => {
       const decrementStock =
-        type === PrismaStockMovementType.OUT || (isCorrection && quantity < 0);
+        stockEffectType === PrismaStockMovementType.OUT ||
+        (isCorrection && quantity < 0);
       const amount = Math.abs(quantity);
 
       if (decrementStock) {
