@@ -2,6 +2,8 @@ import math
 from datetime import datetime, timedelta
 
 import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
 
 from features import (
     add_movement_context_features as canonical_add_movement_context_features,
@@ -9,7 +11,14 @@ from features import (
 from generate_dataset_v3 import (
     add_movement_context_features as reexported_add_movement_context_features,
 )
-from main import MovementRecord, PredictRequest, health_check, predict_payload
+from main import (
+    MovementRecord,
+    PredictRequest,
+    _load_artifacts,
+    app,
+    health_check,
+    predict_payload,
+)
 
 
 BASE_TIME = datetime(2026, 11, 1, 10, 0, 0)
@@ -102,3 +111,96 @@ def test_movement_context_feature_uses_previous_movements_only():
         result["entity_movement_quantity_ratio_log"].iloc[-1], math.log(3)
     )
     assert math.isclose(result["entity_movement_quantity_ratio_log"].iloc[0], 0.0)
+
+
+client = TestClient(app)
+
+
+def _valid_payload():
+    return _request(30).model_dump(mode="json")
+
+
+def _invalid_payloads():
+    unknown_type = _valid_payload()
+    unknown_type["movement"]["type"] = "UNKNOWN"
+
+    zero_quantity = _valid_payload()
+    zero_quantity["movement"]["quantity"] = 0
+
+    negative_quantity = _valid_payload()
+    negative_quantity["movement"]["quantity"] = -5
+
+    bad_timestamp = _valid_payload()
+    bad_timestamp["movement"]["timestamp"] = "not-a-date"
+
+    invalid_history = _valid_payload()
+    invalid_history["history"] = [{"type": "IN"}]
+
+    return [
+        {},
+        {"movement": {}, "history": []},
+        unknown_type,
+        zero_quantity,
+        negative_quantity,
+        bad_timestamp,
+        invalid_history,
+    ]
+
+
+def test_health_endpoint_returns_expected_payload():
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "healthy"
+    assert payload["service"] == "StockWise AI Service"
+    assert payload["model_version"] == "v3"
+    assert payload["threshold"] == _load_artifacts()[1]["threshold"]
+
+
+def test_predict_endpoint_returns_normal_result():
+    response = client.post("/predict", json=_valid_payload())
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert set(payload) == {"score", "threshold", "is_anomaly", "model_version"}
+    assert payload["is_anomaly"] is False
+    assert payload["model_version"] == "v3"
+
+
+def test_predict_endpoint_returns_anomalous_result():
+    payload = _valid_payload()
+    payload["movement"]["quantity"] = 300
+
+    response = client.post("/predict", json=payload)
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["is_anomaly"] is True
+    assert result["score"] >= result["threshold"]
+
+
+def test_predict_endpoint_accepts_empty_history():
+    payload = _valid_payload()
+    payload["history"] = []
+
+    response = client.post("/predict", json=payload)
+
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize("payload", _invalid_payloads())
+def test_predict_endpoint_rejects_invalid_payloads(payload):
+    response = client.post("/predict", json=payload)
+
+    assert response.status_code == 422
+
+
+def test_predict_endpoint_rejects_malformed_json():
+    response = client.post(
+        "/predict",
+        content="{not json",
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 422

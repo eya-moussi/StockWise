@@ -30,10 +30,17 @@ describe('AnomalyDetectionService', () => {
   const history = [
     {
       type: 'IN',
-      quantity: 30,
+      quantity: 40,
       productId: 1,
       warehouseId: 1,
       createdAt: new Date('2026-11-24T10:00:00Z'),
+    },
+    {
+      type: 'IN',
+      quantity: 30,
+      productId: 1,
+      warehouseId: 1,
+      createdAt: new Date('2026-11-23T10:00:00Z'),
     },
   ];
 
@@ -52,9 +59,12 @@ describe('AnomalyDetectionService', () => {
     });
 
   const readPredictionPayload = () => {
-    const init = fetchSpy.mock.calls[0][1] as RequestInit | undefined;
+    const init = fetchSpy.mock.calls[0][1];
+    if (typeof init?.body !== 'string') {
+      throw new Error('Missing JSON body');
+    }
 
-    return JSON.parse(String(init?.body)) as {
+    return JSON.parse(init.body) as {
       movement: { id: number; type: string };
       history: Array<{ type: string }>;
     };
@@ -106,8 +116,41 @@ describe('AnomalyDetectionService', () => {
 
     expect(fetchSpy).toHaveBeenCalledWith(
       'http://ai.test/predict',
-      expect.objectContaining({ method: 'POST', signal: expect.anything() }),
+      expect.objectContaining({ method: 'POST' }),
     );
+
+    const init = fetchSpy.mock.calls[0][1];
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    if (typeof init?.body !== 'string') {
+      throw new Error('Missing JSON body');
+    }
+    expect(JSON.parse(init.body)).toEqual({
+      movement: {
+        id: 15,
+        type: 'IN',
+        quantity: 300,
+        product_id: '1',
+        warehouse_id: '1',
+        timestamp: '2026-11-25T12:00:00.000Z',
+      },
+      history: [
+        {
+          type: 'IN',
+          quantity: 30,
+          product_id: '1',
+          warehouse_id: '1',
+          timestamp: '2026-11-23T10:00:00.000Z',
+        },
+        {
+          type: 'IN',
+          quantity: 40,
+          product_id: '1',
+          warehouse_id: '1',
+          timestamp: '2026-11-24T10:00:00.000Z',
+        },
+      ],
+    });
+
     expect(prisma.alert.upsert).toHaveBeenCalledWith({
       where: { movementId: 15 },
       create: {
@@ -258,9 +301,7 @@ describe('AnomalyDetectionService', () => {
       expect.objectContaining({ status: 'skipped', reason: 'timeout' }),
     );
     expect(prisma.alert.upsert).not.toHaveBeenCalled();
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('[timeout]'),
-    );
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[timeout]'));
   });
 
   it('reports a timeout when response body parsing hangs', async () => {
@@ -288,9 +329,7 @@ describe('AnomalyDetectionService', () => {
       expect.objectContaining({ status: 'skipped', reason: 'timeout' }),
     );
     expect(prisma.alert.upsert).not.toHaveBeenCalled();
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('[timeout]'),
-    );
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[timeout]'));
   });
 
   it('reports a skipped outcome for a non-2xx response', async () => {
@@ -312,7 +351,10 @@ describe('AnomalyDetectionService', () => {
     const outcome = await service.detectAndRecord(movement);
 
     expect(outcome).toEqual(
-      expect.objectContaining({ status: 'skipped', reason: 'invalid_response' }),
+      expect.objectContaining({
+        status: 'skipped',
+        reason: 'invalid_response',
+      }),
     );
     expect(prisma.alert.upsert).not.toHaveBeenCalled();
   });
@@ -355,7 +397,9 @@ describe('AnomalyDetectionService', () => {
   });
 
   it('reports a distinct outcome when history lookup fails', async () => {
-    prisma.stockMovement.findMany.mockRejectedValue(new Error('DB read failed'));
+    prisma.stockMovement.findMany.mockRejectedValue(
+      new Error('DB read failed'),
+    );
 
     const outcome = await service.detectAndRecord(movement);
 
@@ -406,5 +450,99 @@ describe('AnomalyDetectionService', () => {
       detail: 'Configured AI_SERVICE_URL is invalid: not-a-url',
     });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('updates an existing alert when the same movement is re-evaluated', async () => {
+    fetchSpy
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            score: 0.02,
+            threshold: 0.0187,
+            is_anomaly: true,
+            model_version: 'v3',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            score: 0.05,
+            threshold: 0.0187,
+            is_anomaly: true,
+            model_version: 'v3',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+
+    await service.detectAndRecord(movement);
+    await service.detectAndRecord(movement);
+
+    expect(prisma.alert.upsert).toHaveBeenCalledTimes(2);
+    expect(prisma.alert.upsert).toHaveBeenNthCalledWith(1, {
+      where: { movementId: 15 },
+      create: {
+        movementId: 15,
+        score: 0.02,
+        threshold: 0.0187,
+        modelVersion: 'v3',
+        isAnomaly: true,
+      },
+      update: {
+        score: 0.02,
+        threshold: 0.0187,
+        modelVersion: 'v3',
+        isAnomaly: true,
+      },
+    });
+    expect(prisma.alert.upsert).toHaveBeenNthCalledWith(2, {
+      where: { movementId: 15 },
+      create: {
+        movementId: 15,
+        score: 0.05,
+        threshold: 0.0187,
+        modelVersion: 'v3',
+        isAnomaly: true,
+      },
+      update: {
+        score: 0.05,
+        threshold: 0.0187,
+        modelVersion: 'v3',
+        isAnomaly: true,
+      },
+    });
+  });
+
+  it('does not clear an existing alert when a re-evaluation is normal', async () => {
+    fetchSpy
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            score: 0.02,
+            threshold: 0.0187,
+            is_anomaly: true,
+            model_version: 'v3',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            score: 0.001,
+            threshold: 0.0187,
+            is_anomaly: false,
+            model_version: 'v3',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+
+    await service.detectAndRecord(movement);
+    await service.detectAndRecord(movement);
+
+    expect(prisma.alert.upsert).toHaveBeenCalledTimes(1);
   });
 });
