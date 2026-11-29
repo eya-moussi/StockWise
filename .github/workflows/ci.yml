@@ -43,7 +43,7 @@ jobs:
 
       - name: AI tests
         working-directory: ai-service
-        run: pytest -q
+        run: python -m pytest -q
 
   frontend:
     runs-on: ubuntu-latest
