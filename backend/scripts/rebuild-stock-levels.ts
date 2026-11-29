@@ -19,6 +19,12 @@ export function getMovementDelta(movement: RebuildMovement): number {
     case StockMovementType.OUT:
       return -movement.quantity;
 
+    case StockMovementType.RETURN_CLIENT:
+      return movement.quantity;
+
+    case StockMovementType.RETURN_SUPPLIER:
+      return -movement.quantity;
+
     case StockMovementType.CORRECTION:
       // Corrections are signed deltas: positive adds, negative removes.
       return movement.quantity;

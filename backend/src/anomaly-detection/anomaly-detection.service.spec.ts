@@ -51,6 +51,15 @@ describe('AnomalyDetectionService', () => {
       headers: { 'Content-Type': 'application/json' },
     });
 
+  const readPredictionPayload = () => {
+    const init = fetchSpy.mock.calls[0][1] as RequestInit | undefined;
+
+    return JSON.parse(String(init?.body)) as {
+      movement: { id: number; type: string };
+      history: Array<{ type: string }>;
+    };
+  };
+
   const createService = async (aiServiceUrl: string) => {
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -121,6 +130,80 @@ describe('AnomalyDetectionService', () => {
       threshold: 0.0187,
       modelVersion: 'v3',
     });
+  });
+
+  it('normalizes client returns in the FastAPI payload without mutating persisted records', async () => {
+    const returnMovement: DetectedMovement = {
+      id: 16,
+      type: 'RETURN_CLIENT',
+      quantity: 5,
+      productId: 1,
+      warehouseId: 1,
+      createdAt: new Date('2026-11-25T12:00:00Z'),
+    };
+    const returnHistory = [
+      {
+        type: 'RETURN_CLIENT',
+        quantity: 5,
+        productId: 1,
+        warehouseId: 1,
+        createdAt: new Date('2026-11-24T10:00:00Z'),
+      },
+      {
+        type: 'RETURN_SUPPLIER',
+        quantity: 2,
+        productId: 1,
+        warehouseId: 1,
+        createdAt: new Date('2026-11-23T10:00:00Z'),
+      },
+    ];
+    prisma.stockMovement.findMany.mockResolvedValueOnce(returnHistory);
+    fetchSpy.mockResolvedValue(
+      jsonResponse(predictionBody({ is_anomaly: false })),
+    );
+
+    await service.detectAndRecord(returnMovement);
+
+    const payload = readPredictionPayload();
+    expect(payload.movement).toMatchObject({ id: 16, type: 'IN' });
+    expect(payload.history.map((item) => item.type)).toEqual(['OUT', 'IN']);
+    expect(returnMovement.type).toBe('RETURN_CLIENT');
+    expect(returnHistory.map((item) => item.type)).toEqual([
+      'RETURN_CLIENT',
+      'RETURN_SUPPLIER',
+    ]);
+  });
+
+  it('normalizes supplier returns in the FastAPI payload without mutating persisted records', async () => {
+    const returnMovement: DetectedMovement = {
+      id: 17,
+      type: 'RETURN_SUPPLIER',
+      quantity: 3,
+      productId: 1,
+      warehouseId: 1,
+      createdAt: new Date('2026-11-25T12:00:00Z'),
+    };
+    const returnHistory = [
+      {
+        type: 'RETURN_SUPPLIER',
+        quantity: 3,
+        productId: 1,
+        warehouseId: 1,
+        createdAt: new Date('2026-11-24T10:00:00Z'),
+      },
+    ];
+    prisma.stockMovement.findMany.mockResolvedValueOnce(returnHistory);
+    fetchSpy.mockResolvedValue(
+      jsonResponse(predictionBody({ is_anomaly: false })),
+    );
+
+    await service.detectAndRecord(returnMovement);
+
+    const payload = readPredictionPayload();
+    expect(payload.movement).toMatchObject({ id: 17, type: 'OUT' });
+    expect(payload.history.map((item) => item.type)).toEqual(['OUT']);
+    expect(returnMovement.type).toBe('RETURN_SUPPLIER');
+    expect(returnHistory.map((item) => item.type)).toEqual(['RETURN_SUPPLIER']);
   });
 
   it('does not record an alert when the movement is normal', async () => {

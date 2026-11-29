@@ -277,11 +277,11 @@ describe('StockMovementsService', () => {
   });
 
   it.each([
-    [ReturnType.RETURN_CLIENT, 'IN'],
-    [ReturnType.RETURN_SUPPLIER, 'OUT'],
+    [ReturnType.RETURN_CLIENT, 'RETURN_CLIENT', 'increment'],
+    [ReturnType.RETURN_SUPPLIER, 'RETURN_SUPPLIER', 'decrement'],
   ] as const)(
-    'preserves existing %s stock effect',
-    async (type, expectedType) => {
+    'persists %s as %s and applies the stock %s',
+    async (type, expectedType, stockEffect) => {
       const returned: CreateReturnDto = {
         type,
         productId: 1,
@@ -298,13 +298,51 @@ describe('StockMovementsService', () => {
           createdById: 7,
         }),
       });
-      if (expectedType === 'IN') {
-        expect(transaction.stockLevel.upsert).toHaveBeenCalled();
+      expect(anomalyDetection.detectAndRecord).toHaveBeenCalledWith(
+        expect.objectContaining({ type: expectedType, quantity: 2 }),
+      );
+
+      if (stockEffect === 'increment') {
+        expect(transaction.stockLevel.upsert).toHaveBeenCalledWith({
+          where: {
+            productId_warehouseId: { productId: 1, warehouseId: 2 },
+          },
+          update: { quantity: { increment: 2 } },
+          create: { productId: 1, warehouseId: 2, quantity: 2 },
+        });
+        expect(transaction.stockLevel.updateMany).not.toHaveBeenCalled();
       } else {
-        expect(transaction.stockLevel.updateMany).toHaveBeenCalled();
+        expect(transaction.stockLevel.updateMany).toHaveBeenCalledWith({
+          where: {
+            productId: 1,
+            warehouseId: 2,
+            quantity: { gte: 2 },
+          },
+          data: { quantity: { decrement: 2 } },
+        });
+        expect(transaction.stockLevel.upsert).not.toHaveBeenCalled();
       }
     },
   );
+
+  it('rejects a supplier return when stock is insufficient without creating a movement', async () => {
+    transaction.stockLevel.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      service.createReturn(
+        {
+          type: ReturnType.RETURN_SUPPLIER,
+          productId: 1,
+          warehouseId: 2,
+          quantity: 2,
+        },
+        7,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(transaction.stockMovement.create).not.toHaveBeenCalled();
+    expect(anomalyDetection.detectAndRecord).not.toHaveBeenCalled();
+  });
 
   describe('findAll', () => {
     it('orders movements by createdAt desc, then id desc', async () => {
