@@ -21,6 +21,7 @@ import {
   ArrowLeftRight,
   ClipboardList,
   ScrollText,
+  Users,
   ShieldAlert,
   type LucideIcon,
 } from "lucide-react";
@@ -72,6 +73,12 @@ const navigation: {
     href: "/alerts",
     icon: ShieldAlert,
     roles: ["ADMIN", "STOCK_MANAGER", "VIEWER"],
+  },
+  {
+    label: "Utilisateurs",
+    href: "/users",
+    icon: Users,
+    roles: ["ADMIN"],
   },
   {
     label: "Journaux d'audit",
