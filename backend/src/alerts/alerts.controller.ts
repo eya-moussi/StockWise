@@ -31,7 +31,7 @@ export class AlertsController {
   constructor(private readonly alertsService: AlertsService) {}
 
   @Get()
-  @Roles('ADMIN', 'STOCK_MANAGER', 'VIEWER')
+  @Roles('ADMIN', 'STOCK_MANAGER')
   findAll(@Query() query: QueryAlertsDto) {
     return this.alertsService.findAll(query);
   }

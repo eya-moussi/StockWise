@@ -42,7 +42,7 @@ Le seuil est `0.01873892275837057`, stocké dans `inference_config_v3.json`. Il 
 3. FastAPI trie l'historique, construit les trois features à partir de la configuration, charge le modèle v3 une seule fois par processus et calcule le score.
 4. La réponse contient `score`, `threshold`, `is_anomaly` et `model_version`.
 5. NestJS valide le type de chaque champ. Si `is_anomaly` est vrai, il crée ou met à jour une ligne `Alert` liée au mouvement avec le score, le seuil et la version du modèle.
-6. La requête vers l'IA est limitée à 5 secondes. En cas d'indisponibilité, de statut HTTP d'erreur ou de réponse invalide, le mouvement reste validé et aucune alerte n'est créée.
+6. La requête vers l'IA est limitée à 3 secondes. En cas d'indisponibilité, de statut HTTP d'erreur ou de réponse invalide, le mouvement reste validé et aucune alerte n'est créée.
 
 Avec `docker-compose`, le backend utilise `http://ai:8000` et l'hôte expose le service sur `http://localhost:8011` (valeur configurée dans `backend/.env`). Si FastAPI est lancé directement avec `uvicorn` sur le port `8000`, le défaut du code est `http://localhost:8000`.
 

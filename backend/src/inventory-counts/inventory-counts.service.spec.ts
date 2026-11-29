@@ -76,7 +76,12 @@ describe('InventoryCountsService', () => {
   beforeEach(async () => {
     prisma = createPrismaMock();
     anomalyDetection = {
-      detectAndRecord: jest.fn().mockResolvedValue(undefined),
+      detectAndRecord: jest.fn().mockResolvedValue({
+        status: 'normal',
+        score: 0,
+        threshold: 0,
+        modelVersion: 'v3',
+      }),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [

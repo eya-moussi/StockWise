@@ -33,10 +33,19 @@ describe('StockMovementsService', () => {
       product: { findUnique: jest.fn().mockResolvedValue({ id: 1 }) },
       warehouse: { findUnique: jest.fn().mockResolvedValue({ id: 1 }) },
       location: { findFirst: jest.fn().mockResolvedValue({ id: 1 }) },
-      $transaction: jest.fn((callback) => callback(transaction)),
+      stockMovement: { findMany: jest.fn().mockResolvedValue([]) },
+      $transaction: jest.fn((arg) =>
+        Array.isArray(arg) ? Promise.all(arg) : arg(transaction),
+      ),
     };
+    prisma.stockMovement.count = jest.fn().mockResolvedValue(0);
     anomalyDetection = {
-      detectAndRecord: jest.fn().mockResolvedValue(undefined),
+      detectAndRecord: jest.fn().mockResolvedValue({
+        status: 'normal',
+        score: 0,
+        threshold: 0,
+        modelVersion: 'v3',
+      }),
     };
     service = new StockMovementsService(
       prisma as PrismaService,
@@ -268,11 +277,11 @@ describe('StockMovementsService', () => {
   });
 
   it.each([
-    [ReturnType.RETURN_CLIENT, 'IN'],
-    [ReturnType.RETURN_SUPPLIER, 'OUT'],
+    [ReturnType.RETURN_CLIENT, 'RETURN_CLIENT', 'increment'],
+    [ReturnType.RETURN_SUPPLIER, 'RETURN_SUPPLIER', 'decrement'],
   ] as const)(
-    'preserves existing %s stock effect',
-    async (type, expectedType) => {
+    'persists %s as %s and applies the stock %s',
+    async (type, expectedType, stockEffect) => {
       const returned: CreateReturnDto = {
         type,
         productId: 1,
@@ -289,11 +298,170 @@ describe('StockMovementsService', () => {
           createdById: 7,
         }),
       });
-      if (expectedType === 'IN') {
-        expect(transaction.stockLevel.upsert).toHaveBeenCalled();
+      expect(anomalyDetection.detectAndRecord).toHaveBeenCalledWith(
+        expect.objectContaining({ type: expectedType, quantity: 2 }),
+      );
+
+      if (stockEffect === 'increment') {
+        expect(transaction.stockLevel.upsert).toHaveBeenCalledWith({
+          where: {
+            productId_warehouseId: { productId: 1, warehouseId: 2 },
+          },
+          update: { quantity: { increment: 2 } },
+          create: { productId: 1, warehouseId: 2, quantity: 2 },
+        });
+        expect(transaction.stockLevel.updateMany).not.toHaveBeenCalled();
       } else {
-        expect(transaction.stockLevel.updateMany).toHaveBeenCalled();
+        expect(transaction.stockLevel.updateMany).toHaveBeenCalledWith({
+          where: {
+            productId: 1,
+            warehouseId: 2,
+            quantity: { gte: 2 },
+          },
+          data: { quantity: { decrement: 2 } },
+        });
+        expect(transaction.stockLevel.upsert).not.toHaveBeenCalled();
       }
     },
   );
+
+  it('rejects a supplier return when stock is insufficient without creating a movement', async () => {
+    transaction.stockLevel.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      service.createReturn(
+        {
+          type: ReturnType.RETURN_SUPPLIER,
+          productId: 1,
+          warehouseId: 2,
+          quantity: 2,
+        },
+        7,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(transaction.stockMovement.create).not.toHaveBeenCalled();
+    expect(anomalyDetection.detectAndRecord).not.toHaveBeenCalled();
+  });
+
+  describe('findAll', () => {
+    it('orders movements by createdAt desc, then id desc', async () => {
+      await service.findAll({});
+
+      expect(prisma.stockMovement.findMany).toHaveBeenCalledWith({
+        where: {},
+        orderBy: [
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
+        include: {
+          product: true,
+          warehouse: true,
+          location: true,
+        },
+      });
+    });
+  });
+
+  describe('findDashboardMovements', () => {
+    it('returns the latest five movements and total count', async () => {
+      const data = [
+        { id: 2, createdAt: new Date('2026-01-02T00:00:00.000Z') },
+        { id: 1, createdAt: new Date('2026-01-01T00:00:00.000Z') },
+      ];
+      prisma.stockMovement.findMany.mockResolvedValueOnce(data);
+      prisma.stockMovement.count.mockResolvedValueOnce(12);
+
+      const result = await service.findDashboardMovements();
+
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.stockMovement.findMany).toHaveBeenCalledWith({
+        take: 5,
+        orderBy: [
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
+        include: {
+          product: true,
+          warehouse: true,
+          location: true,
+        },
+      });
+      expect(prisma.stockMovement.count).toHaveBeenCalledTimes(1);
+      expect(prisma.stockMovement.count).toHaveBeenCalledWith();
+      expect(result).toEqual({ data, total: 12 });
+    });
+  });
+
+  // --- Tests complémentaires ajoutés lors de l'audit J3 ---
+  // Objectif : sécuriser les entrées et vérifier le comportement de findAll.
+
+  it('rejects IN movement with a non-integer quantity', async () => {
+    // Une quantité décimale pourrait corrompre le stock : on bloque avant toute transaction.
+    await expect(
+      service.create({ ...movement, quantity: 1.5 }, 7),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects OUT movement with zero quantity', async () => {
+    await expect(
+      service.create({ ...movement, type: StockMovementType.OUT, quantity: 0 }, 7),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects movement when the product does not exist', async () => {
+    // Simule un produit introuvable : le service doit lever NotFoundException.
+    prisma.product.findUnique.mockResolvedValue(null);
+
+    await expect(service.create(movement, 7)).rejects.toBeInstanceOf(Error);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects movement when the warehouse does not exist', async () => {
+    // Simule un entrepôt introuvable.
+    prisma.warehouse.findUnique.mockResolvedValue(null);
+
+    await expect(service.create(movement, 7)).rejects.toBeInstanceOf(Error);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects location that does not belong to the selected warehouse', async () => {
+    // Une localité doit appartenir à l'entrepôt choisi pour éviter les mouvements incohérents.
+    prisma.location.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.create({ ...movement, locationId: 99 }, 7),
+    ).rejects.toBeInstanceOf(Error);
+
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('findAll applies product, warehouse and location filters', async () => {
+    const findMany = prisma.stockMovement.findMany;
+
+    await service.findAll({ productId: 3, warehouseId: 4, locationId: 5 });
+
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          productId: 3,
+          warehouseId: 4,
+          locationId: 5,
+        },
+        orderBy: [
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
+        include: {
+          product: true,
+          warehouse: true,
+          location: true,
+        },
+      }),
+    );
+  });
 });

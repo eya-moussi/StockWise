@@ -139,6 +139,34 @@ describe('rebuild-stock-levels', () => {
       ).toBe(-3);
     });
 
+    it('applies RETURN_CLIENT as a positive delta', () => {
+      expect(
+        getMovementDelta(
+          movement({
+            id: 1,
+            type: StockMovementType.RETURN_CLIENT,
+            quantity: 6,
+            productId: 1,
+            warehouseId: 10,
+          }),
+        ),
+      ).toBe(6);
+    });
+
+    it('applies RETURN_SUPPLIER as a negative delta', () => {
+      expect(
+        getMovementDelta(
+          movement({
+            id: 1,
+            type: StockMovementType.RETURN_SUPPLIER,
+            quantity: 4,
+            productId: 1,
+            warehouseId: 10,
+          }),
+        ),
+      ).toBe(-4);
+    });
+
     it('applies a positive CORRECTION without changing its sign', () => {
       expect(
         getMovementDelta(
@@ -289,6 +317,20 @@ describe('rebuild-stock-levels', () => {
           warehouseId: 20,
           relatedMovementId: 5,
         }),
+        movement({
+          id: 7,
+          type: StockMovementType.RETURN_CLIENT,
+          quantity: 2,
+          productId: 1,
+          warehouseId: 10,
+        }),
+        movement({
+          id: 8,
+          type: StockMovementType.RETURN_SUPPLIER,
+          quantity: 1,
+          productId: 1,
+          warehouseId: 10,
+        }),
       ];
       const { tx, txMock, levels } = createFakeTransaction(movements);
       levels.set(levelKey(1, 10), 999);
@@ -300,7 +342,7 @@ describe('rebuild-stock-levels', () => {
         orderBy: { createdAt: 'asc' },
       });
       expect([...levels.entries()]).toEqual([
-        [levelKey(1, 10), 4],
+        [levelKey(1, 10), 5],
         [levelKey(1, 20), 5],
       ]);
     });

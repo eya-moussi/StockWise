@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { StockMovementType as PrismaStockMovementType } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -19,24 +20,89 @@ type PredictionResponse = {
   model_version: string;
 };
 
-const AI_REQUEST_TIMEOUT_MS = 5_000;
+type MovementHistoryRecord = {
+  type: string;
+  quantity: number;
+  productId: number;
+  warehouseId: number;
+  createdAt: Date;
+};
 
-function isPredictionResponse(value: unknown): value is PredictionResponse {
+export type DetectionSkipReason =
+  | 'invalid_ai_service_url'
+  | 'history_lookup_failed'
+  | 'request_failed'
+  | 'timeout'
+  | 'non_2xx'
+  | 'invalid_response'
+  | 'alert_write_failed';
+
+export type DetectionOutcome =
+  | {
+      status: 'alert_recorded';
+      score: number;
+      threshold: number;
+      modelVersion: string;
+    }
+  | {
+      status: 'normal';
+      score: number;
+      threshold: number;
+      modelVersion: string;
+    }
+  | {
+      status: 'skipped';
+      reason: DetectionSkipReason;
+      detail?: string;
+    };
+
+export const AI_PREDICT_TIMEOUT_MS = 3000;
+const DEFAULT_AI_SERVICE_URL = 'http://localhost:8000';
+
+function normalizeAiServiceUrl(value: string | undefined): string {
+  const configured = value?.trim();
+  return configured || DEFAULT_AI_SERVICE_URL;
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function normalizeAiMovementType(type: string): string {
+  if (type === PrismaStockMovementType.RETURN_CLIENT) {
+    return PrismaStockMovementType.IN;
+  }
+
+  if (type === PrismaStockMovementType.RETURN_SUPPLIER) {
+    return PrismaStockMovementType.OUT;
+  }
+
+  return type;
+}
+
+function parsePredictionResponse(value: unknown): PredictionResponse | null {
   if (typeof value !== 'object' || value === null) {
-    return false;
+    return null;
   }
 
   const candidate = value as Record<string, unknown>;
-  return (
-    typeof candidate.score === 'number' &&
-    Number.isFinite(candidate.score) &&
-    typeof candidate.threshold === 'number' &&
-    Number.isFinite(candidate.threshold) &&
-    candidate.threshold > 0 &&
-    typeof candidate.is_anomaly === 'boolean' &&
-    typeof candidate.model_version === 'string' &&
-    candidate.model_version.length > 0
-  );
+  if (
+    !isFiniteNumber(candidate.score) ||
+    !isFiniteNumber(candidate.threshold) ||
+    candidate.threshold <= 0 ||
+    typeof candidate.is_anomaly !== 'boolean' ||
+    typeof candidate.model_version !== 'string' ||
+    candidate.model_version.trim().length === 0
+  ) {
+    return null;
+  }
+
+  return {
+    score: candidate.score,
+    threshold: candidate.threshold,
+    is_anomaly: candidate.is_anomaly,
+    model_version: candidate.model_version,
+  };
 }
 
 @Injectable()
@@ -48,13 +114,15 @@ export class AnomalyDetectionService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
   ) {
-    this.aiServiceUrl =
-      this.config.get<string>('AI_SERVICE_URL') ?? 'http://localhost:8000';
+    this.aiServiceUrl = normalizeAiServiceUrl(
+      this.config.get<string>('AI_SERVICE_URL'),
+    );
   }
 
-  async detectAndRecord(movement: DetectedMovement): Promise<void> {
+  async detectAndRecord(movement: DetectedMovement): Promise<DetectionOutcome> {
+    let history: MovementHistoryRecord[];
     try {
-      const history = await this.prisma.stockMovement.findMany({
+      history = await this.prisma.stockMovement.findMany({
         where: {
           productId: movement.productId,
           warehouseId: movement.warehouseId,
@@ -70,75 +138,161 @@ export class AnomalyDetectionService {
           createdAt: true,
         },
       });
+    } catch (error) {
+      return this.skip(movement, 'history_lookup_failed', error);
+    }
 
-      const controller = new AbortController();
-      const timeout = setTimeout(
-        () => controller.abort(),
-        AI_REQUEST_TIMEOUT_MS,
+    const predictUrl = this.buildPredictUrl();
+    if (!predictUrl) {
+      return this.skip(
+        movement,
+        'invalid_ai_service_url',
+        `Configured AI_SERVICE_URL is invalid: ${this.aiServiceUrl}`,
       );
+    }
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), AI_PREDICT_TIMEOUT_MS);
+
+    let payload: unknown = undefined;
+    try {
+      let response: Response;
       try {
-        const response = await fetch(`${this.aiServiceUrl}/predict`, {
+        response = await fetch(predictUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
           body: JSON.stringify({
             movement: {
               id: movement.id,
-              type: movement.type,
+              type: normalizeAiMovementType(movement.type),
               quantity: movement.quantity,
               product_id: String(movement.productId),
               warehouse_id: String(movement.warehouseId),
               timestamp: movement.createdAt.toISOString(),
             },
             history: [...history].reverse().map((item) => ({
-              type: item.type,
+              type: normalizeAiMovementType(item.type),
               quantity: item.quantity,
               product_id: String(item.productId),
               warehouse_id: String(item.warehouseId),
               timestamp: item.createdAt.toISOString(),
             })),
           }),
+          signal: controller.signal,
         });
-
-        if (!response.ok) {
-          throw new Error(
-            `AI service responded with status ${response.status}`,
-          );
-        }
-
-        const payload: unknown = await response.json();
-        if (!isPredictionResponse(payload)) {
-          throw new Error('AI service returned an invalid prediction payload');
-        }
-        if (!payload.is_anomaly) {
-          return;
-        }
-
-        await this.prisma.alert.upsert({
-          where: { movementId: movement.id },
-          create: {
-            movementId: movement.id,
-            score: payload.score,
-            threshold: payload.threshold,
-            modelVersion: payload.model_version,
-            isAnomaly: true,
-          },
-          update: {
-            score: payload.score,
-            threshold: payload.threshold,
-            modelVersion: payload.model_version,
-            isAnomaly: true,
-          },
-        });
-      } finally {
-        clearTimeout(timeout);
+      } catch (error) {
+        const reason = controller.signal.aborted ? 'timeout' : 'request_failed';
+        return this.skip(movement, reason, error);
       }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.warn(
-        `Anomaly detection skipped for movement ${movement.id}: ${message}`,
+
+      if (!response.ok) {
+        return this.skip(
+          movement,
+          'non_2xx',
+          `AI service responded with status ${response.status}`,
+        );
+      }
+
+      try {
+        payload = await response.json();
+      } catch (error) {
+        const reason = controller.signal.aborted
+          ? 'timeout'
+          : 'invalid_response';
+        return this.skip(movement, reason, error);
+      }
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    const prediction = parsePredictionResponse(payload);
+    if (!prediction) {
+      return this.skip(
+        movement,
+        'invalid_response',
+        'Prediction response failed runtime validation',
       );
     }
+
+    if (!prediction.is_anomaly) {
+      return {
+        status: 'normal',
+        score: prediction.score,
+        threshold: prediction.threshold,
+        modelVersion: prediction.model_version,
+      };
+    }
+
+    try {
+      await this.prisma.alert.upsert({
+        where: { movementId: movement.id },
+        create: {
+          movementId: movement.id,
+          score: prediction.score,
+          threshold: prediction.threshold,
+          modelVersion: prediction.model_version,
+          isAnomaly: true,
+        },
+        update: {
+          score: prediction.score,
+          threshold: prediction.threshold,
+          modelVersion: prediction.model_version,
+          isAnomaly: true,
+        },
+      });
+    } catch (error) {
+      return this.skip(movement, 'alert_write_failed', error);
+    }
+
+    return {
+      status: 'alert_recorded',
+      score: prediction.score,
+      threshold: prediction.threshold,
+      modelVersion: prediction.model_version,
+    };
+  }
+
+  private buildPredictUrl(): string | null {
+    try {
+      const url = new URL(this.aiServiceUrl);
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        return null;
+      }
+      const basePath = url.pathname.replace(/\/+$/, '');
+      url.pathname = `${basePath}/predict`;
+      url.search = '';
+      url.hash = '';
+      return url.toString();
+    } catch {
+      return null;
+    }
+  }
+
+  private skip(
+    movement: DetectedMovement,
+    reason: DetectionSkipReason,
+    error?: unknown,
+  ): DetectionOutcome {
+    const detail = this.describeError(error);
+    this.logger.warn(
+      `Anomaly detection skipped for movement ${movement.id} [${reason}]` +
+        (detail ? `: ${detail}` : ''),
+    );
+    return detail
+      ? { status: 'skipped', reason, detail }
+      : { status: 'skipped', reason };
+  }
+
+  private describeError(error?: unknown): string | undefined {
+    if (error === undefined) {
+      return undefined;
+    }
+    if (error instanceof Error && error.message) {
+      return error.message;
+    }
+    if (typeof error === 'string' && error.length > 0) {
+      return error;
+    }
+    return undefined;
   }
 }
