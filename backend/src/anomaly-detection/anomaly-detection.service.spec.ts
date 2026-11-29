@@ -1,8 +1,12 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 
 import { PrismaService } from '../prisma/prisma.service';
-import { AnomalyDetectionService } from './anomaly-detection.service';
+import {
+  AI_PREDICT_TIMEOUT_MS,
+  AnomalyDetectionService,
+} from './anomaly-detection.service';
 import type { DetectedMovement } from './anomaly-detection.service';
 
 describe('AnomalyDetectionService', () => {
@@ -12,6 +16,7 @@ describe('AnomalyDetectionService', () => {
     alert: { upsert: jest.Mock };
   };
   let fetchSpy: jest.SpiedFunction<typeof fetch>;
+  let warnSpy: jest.SpyInstance;
 
   const movement: DetectedMovement = {
     id: 15,
@@ -32,6 +37,37 @@ describe('AnomalyDetectionService', () => {
     },
   ];
 
+  const predictionBody = (overrides: Record<string, unknown> = {}) => ({
+    score: 0.0375,
+    threshold: 0.0187,
+    is_anomaly: true,
+    model_version: 'v3',
+    ...overrides,
+  });
+
+  const jsonResponse = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+  const createService = async (aiServiceUrl: string) => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        AnomalyDetectionService,
+        { provide: PrismaService, useValue: prisma },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: jest.fn().mockReturnValue(aiServiceUrl),
+          },
+        },
+      ],
+    }).compile();
+
+    return moduleRef.get(AnomalyDetectionService);
+  };
+
   beforeEach(async () => {
     prisma = {
       stockMovement: {
@@ -42,45 +78,26 @@ describe('AnomalyDetectionService', () => {
       },
     };
 
-    const moduleRef = await Test.createTestingModule({
-      providers: [
-        AnomalyDetectionService,
-        { provide: PrismaService, useValue: prisma },
-        {
-          provide: ConfigService,
-          useValue: {
-            get: jest.fn().mockReturnValue('http://ai.test'),
-          },
-        },
-      ],
-    }).compile();
-
-    service = moduleRef.get(AnomalyDetectionService);
+    service = await createService('http://ai.test');
     fetchSpy = jest.spyOn(global, 'fetch');
+    warnSpy = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
 
   afterEach(() => {
+    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
   it('records an alert when the AI service flags the movement', async () => {
-    fetchSpy.mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          score: 0.0375,
-          threshold: 0.0187,
-          is_anomaly: true,
-          model_version: 'v3',
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
-    );
+    fetchSpy.mockResolvedValue(jsonResponse(predictionBody()));
 
-    await service.detectAndRecord(movement);
+    const outcome = await service.detectAndRecord(movement);
 
     expect(fetchSpy).toHaveBeenCalledWith(
       'http://ai.test/predict',
-      expect.objectContaining({ method: 'POST' }),
+      expect.objectContaining({ method: 'POST', signal: expect.anything() }),
     );
     expect(prisma.alert.upsert).toHaveBeenCalledWith({
       where: { movementId: 15 },
@@ -98,31 +115,213 @@ describe('AnomalyDetectionService', () => {
         isAnomaly: true,
       },
     });
+    expect(outcome).toEqual({
+      status: 'alert_recorded',
+      score: 0.0375,
+      threshold: 0.0187,
+      modelVersion: 'v3',
+    });
   });
 
   it('does not record an alert when the movement is normal', async () => {
     fetchSpy.mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          score: 0.001,
-          threshold: 0.0187,
-          is_anomaly: false,
-          model_version: 'v3',
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
+      jsonResponse(predictionBody({ score: 0.001, is_anomaly: false })),
     );
 
-    await service.detectAndRecord(movement);
+    const outcome = await service.detectAndRecord(movement);
 
+    expect(prisma.alert.upsert).not.toHaveBeenCalled();
+    expect(outcome).toEqual({
+      status: 'normal',
+      score: 0.001,
+      threshold: 0.0187,
+      modelVersion: 'v3',
+    });
+  });
+
+  it('reports a skipped request outcome when the AI service is unavailable', async () => {
+    fetchSpy.mockRejectedValue(new Error('ECONNREFUSED'));
+
+    const outcome = await service.detectAndRecord(movement);
+
+    expect(outcome).toEqual({
+      status: 'skipped',
+      reason: 'request_failed',
+      detail: 'ECONNREFUSED',
+    });
+    expect(prisma.alert.upsert).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('[request_failed]'),
+    );
+  });
+
+  it('reports an explicit timeout outcome and aborts the fetch', async () => {
+    jest.useFakeTimers();
+    fetchSpy.mockImplementation(
+      (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new Error('aborted')),
+          );
+        }),
+    );
+
+    const result = service.detectAndRecord(movement);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(fetchSpy).toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(AI_PREDICT_TIMEOUT_MS);
+
+    await expect(result).resolves.toEqual(
+      expect.objectContaining({ status: 'skipped', reason: 'timeout' }),
+    );
+    expect(prisma.alert.upsert).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('[timeout]'),
+    );
+  });
+
+  it('reports a timeout when response body parsing hangs', async () => {
+    jest.useFakeTimers();
+    fetchSpy.mockImplementation(
+      (_input, init) =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            new Promise<unknown>((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () =>
+                reject(new Error('aborted while reading body')),
+              );
+            }),
+        }) as unknown as Response,
+    );
+
+    const result = service.detectAndRecord(movement);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(fetchSpy).toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(AI_PREDICT_TIMEOUT_MS);
+
+    await expect(result).resolves.toEqual(
+      expect.objectContaining({ status: 'skipped', reason: 'timeout' }),
+    );
+    expect(prisma.alert.upsert).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('[timeout]'),
+    );
+  });
+
+  it('reports a skipped outcome for a non-2xx response', async () => {
+    fetchSpy.mockResolvedValue(new Response('unavailable', { status: 503 }));
+
+    const outcome = await service.detectAndRecord(movement);
+
+    expect(outcome).toEqual({
+      status: 'skipped',
+      reason: 'non_2xx',
+      detail: 'AI service responded with status 503',
+    });
     expect(prisma.alert.upsert).not.toHaveBeenCalled();
   });
 
-  it('does not fail movement creation when the AI service is unavailable', async () => {
-    fetchSpy.mockRejectedValue(new Error('ECONNREFUSED'));
+  it('reports a skipped outcome for malformed JSON', async () => {
+    fetchSpy.mockResolvedValue(new Response('not json'));
 
-    await expect(service.detectAndRecord(movement)).resolves.toBeUndefined();
+    const outcome = await service.detectAndRecord(movement);
 
+    expect(outcome).toEqual(
+      expect.objectContaining({ status: 'skipped', reason: 'invalid_response' }),
+    );
     expect(prisma.alert.upsert).not.toHaveBeenCalled();
+  });
+
+  it('reports a skipped outcome when prediction fields have invalid types', async () => {
+    fetchSpy.mockResolvedValue(
+      jsonResponse(
+        predictionBody({
+          score: 'high',
+          is_anomaly: 'yes',
+          model_version: '',
+        }),
+      ),
+    );
+
+    const outcome = await service.detectAndRecord(movement);
+
+    expect(outcome).toEqual({
+      status: 'skipped',
+      reason: 'invalid_response',
+      detail: 'Prediction response failed runtime validation',
+    });
+    expect(prisma.alert.upsert).not.toHaveBeenCalled();
+  });
+
+  it('reports a distinct outcome when the Prisma alert write fails', async () => {
+    fetchSpy.mockResolvedValue(jsonResponse(predictionBody()));
+    prisma.alert.upsert.mockRejectedValue(new Error('DB write failed'));
+
+    const outcome = await service.detectAndRecord(movement);
+
+    expect(outcome).toEqual({
+      status: 'skipped',
+      reason: 'alert_write_failed',
+      detail: 'DB write failed',
+    });
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('[alert_write_failed]'),
+    );
+  });
+
+  it('reports a distinct outcome when history lookup fails', async () => {
+    prisma.stockMovement.findMany.mockRejectedValue(new Error('DB read failed'));
+
+    const outcome = await service.detectAndRecord(movement);
+
+    expect(outcome).toEqual({
+      status: 'skipped',
+      reason: 'history_lookup_failed',
+      detail: 'DB read failed',
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('normalizes a trailing slash in AI_SERVICE_URL', async () => {
+    const slashService = await createService('http://ai.test/');
+    fetchSpy.mockResolvedValue(
+      jsonResponse(predictionBody({ is_anomaly: false })),
+    );
+
+    await slashService.detectAndRecord(movement);
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'http://ai.test/predict',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('preserves a configured path prefix without duplicate slashes', async () => {
+    const prefixedService = await createService('http://ai.test/api/v1/');
+    fetchSpy.mockResolvedValue(
+      jsonResponse(predictionBody({ is_anomaly: false })),
+    );
+
+    await prefixedService.detectAndRecord(movement);
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'http://ai.test/api/v1/predict',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('skips without fetching when AI_SERVICE_URL is invalid', async () => {
+    const invalidService = await createService('not-a-url');
+
+    const outcome = await invalidService.detectAndRecord(movement);
+
+    expect(outcome).toEqual({
+      status: 'skipped',
+      reason: 'invalid_ai_service_url',
+      detail: 'Configured AI_SERVICE_URL is invalid: not-a-url',
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
