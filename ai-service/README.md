@@ -63,6 +63,22 @@ Réponse attendue :
 }
 ```
 
+## Réentraîner le modèle v3
+
+`train_ifc_v3.py` reconstruit le modèle de production à partir de `data/ifc_synthetic_dataset_v3.csv` et de `inference_config_v3.json`. Il entraîne uniquement sur le split `train`, sélectionne le seuil sur `validation`, puis évalue sur `test`. Par défaut, le modèle n'est pas écrit :
+
+```bash
+python train_ifc_v3.py
+```
+
+Pour régénérer `models/isolation_forest_v3.joblib` :
+
+```bash
+python train_ifc_v3.py --save-model
+```
+
+Le script reproduit le seuil `0.01873892275837057`, les métriques de test et le SHA256 du modèle v3 versionné.
+
 ## Évaluation
 
 `evaluate_v3.py` recalcule les métriques de test à partir du modèle sauvegardé, de la configuration et de `data/ifc_synthetic_dataset_v3.csv`, sans réentraînement et sans écriture de fichier :
