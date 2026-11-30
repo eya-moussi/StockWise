@@ -35,7 +35,8 @@ export type DetectionSkipReason =
   | 'timeout'
   | 'non_2xx'
   | 'invalid_response'
-  | 'alert_write_failed';
+  | 'alert_write_failed'
+  | 'unexpected_error';
 
 export type DetectionOutcome =
   | {
@@ -120,6 +121,16 @@ export class AnomalyDetectionService {
   }
 
   async detectAndRecord(movement: DetectedMovement): Promise<DetectionOutcome> {
+    try {
+      return await this.detectAndRecordInternal(movement);
+    } catch (error) {
+      return this.skip(movement, 'unexpected_error', error);
+    }
+  }
+
+  private async detectAndRecordInternal(
+    movement: DetectedMovement,
+  ): Promise<DetectionOutcome> {
     let history: MovementHistoryRecord[];
     try {
       history = await this.prisma.stockMovement.findMany({
@@ -165,14 +176,16 @@ export class AnomalyDetectionService {
             movement: {
               id: movement.id,
               type: normalizeAiMovementType(movement.type),
-              quantity: movement.quantity,
+              // FastAPI v3 requires positive quantities and the model scores
+              // magnitude, not the sign/direction of a correction.
+              quantity: Math.abs(movement.quantity),
               product_id: String(movement.productId),
               warehouse_id: String(movement.warehouseId),
               timestamp: movement.createdAt.toISOString(),
             },
             history: [...history].reverse().map((item) => ({
               type: normalizeAiMovementType(item.type),
-              quantity: item.quantity,
+              quantity: Math.abs(item.quantity),
               product_id: String(item.productId),
               warehouse_id: String(item.warehouseId),
               timestamp: item.createdAt.toISOString(),

@@ -24,6 +24,7 @@ export class E2eFixtures {
   private readonly categoryIds: number[] = [];
   private readonly productIds: number[] = [];
   private readonly warehouseIds: number[] = [];
+  private readonly inventoryCountIds: number[] = [];
   private readonly auditLogIds: number[] = [];
 
   constructor(
@@ -39,7 +40,7 @@ export class E2eFixtures {
 
   async createCategory(suffix = 'category'): Promise<number> {
     const category = await this.prisma.productCategory.create({
-      data: { name: `${this.suffix}-${suffix}` },
+      data: { name: `${this.suffix}-${suffix}-${randomUUID()}` },
     });
 
     this.categoryIds.push(category.id);
@@ -51,7 +52,7 @@ export class E2eFixtures {
 
     const product = await this.prisma.product.create({
       data: {
-        reference: `E2E-${this.suffix}-${options.suffix ?? 'product'}`,
+        reference: `E2E-${this.suffix}-${options.suffix ?? 'product'}-${randomUUID()}`,
         name: options.name ?? `E2E product ${this.suffix}`,
         minStock: options.minStock ?? 0,
         categoryId,
@@ -66,15 +67,12 @@ export class E2eFixtures {
     this.registerId(this.productIds, productId);
   }
 
-  async createWarehouse(
-    options: CreateWarehouseOptions = {},
-  ): Promise<number> {
+  async createWarehouse(options: CreateWarehouseOptions = {}): Promise<number> {
     const warehouse = await this.prisma.warehouse.create({
       data: {
         name: options.name ?? `E2E warehouse ${this.suffix}`,
         type: options.type ?? WarehouseType.PRINCIPAL,
-        description:
-          options.description ?? `E2E fixture ${this.suffix}`,
+        description: options.description ?? `E2E fixture ${this.suffix}`,
       },
     });
 
@@ -86,17 +84,18 @@ export class E2eFixtures {
     this.registerId(this.warehouseIds, warehouseId);
   }
 
-  createStockLevel(
-    productId: number,
-    warehouseId: number,
-    quantity: number,
-  ) {
+  registerInventoryCount(inventoryCountId: number): void {
+    this.registerId(this.inventoryCountIds, inventoryCountId);
+  }
+
+  createStockLevel(productId: number, warehouseId: number, quantity: number) {
     return this.prisma.stockLevel.create({
       data: { productId, warehouseId, quantity },
     });
   }
 
   async cleanup(): Promise<void> {
+    await this.deleteOwnedInventoryCounts();
     await this.deleteOwnedMovements();
     await this.deleteOwnedStockLevels();
     await this.deleteOwnedAuditLogs();
@@ -130,6 +129,34 @@ export class E2eFixtures {
     if (Number.isSafeInteger(id) && id > 0 && !ids.includes(id)) {
       ids.push(id);
     }
+  }
+
+  private async deleteOwnedInventoryCounts(): Promise<void> {
+    if (this.inventoryCountIds.length === 0) {
+      return;
+    }
+
+    const lines = await this.prisma.inventoryCountLine.findMany({
+      where: { inventoryCountId: { in: this.inventoryCountIds } },
+      select: { id: true },
+    });
+    const lineIds = lines.map((line) => line.id);
+
+    await this.prisma.auditLog.deleteMany({
+      where: {
+        entity: { startsWith: '/api/v1/inventory-counts' },
+        entityId: { in: [...this.inventoryCountIds, ...lineIds] },
+        userEmail: this.userEmail,
+      },
+    });
+
+    await this.prisma.inventoryCountLine.deleteMany({
+      where: { inventoryCountId: { in: this.inventoryCountIds } },
+    });
+
+    await this.prisma.inventoryCount.deleteMany({
+      where: { id: { in: this.inventoryCountIds } },
+    });
   }
 
   private async deleteOwnedMovements(): Promise<void> {
