@@ -1,14 +1,14 @@
-import { randomBytes, randomUUID } from 'crypto';
+import { randomUUID } from 'crypto';
 
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { RoleName, WarehouseType } from '@prisma/client';
-import * as argon2 from 'argon2';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { authHeader, login } from './e2e-auth';
 import { createE2eApp } from './create-e2e-app';
+import { createE2eFixtures, E2eFixtures } from './e2e-fixtures';
 
 jest.setTimeout(20000);
 
@@ -21,20 +21,13 @@ type MovementResponse = {
   reference: string | null;
 };
 
-type LoginResponse = {
-  access_token: string;
-};
-
 describe('Stock movement return traceability (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
+  let fixtures: E2eFixtures;
   let token: string;
   let productId: number;
   let warehouseId: number;
-
-  const fixtureId = randomUUID();
-
-  const authHeader = () => ({ Authorization: `Bearer ${token}` });
 
   async function resetStock(quantity: number): Promise<void> {
     await prisma.stockLevel.update({
@@ -60,7 +53,7 @@ describe('Stock movement return traceability (e2e)', () => {
     const response = await request(app.getHttpServer())
       .get('/api/v1/stock-movements')
       .query({ productId, warehouseId })
-      .set(authHeader())
+      .set(authHeader(token))
       .expect(200);
 
     return response.body as MovementResponse[];
@@ -79,64 +72,33 @@ describe('Stock movement return traceability (e2e)', () => {
 
     app = await createE2eApp(moduleRef);
     prisma = moduleRef.get(PrismaService);
+    fixtures = createE2eFixtures(prisma, 'stock-movements-return', 'ADMIN');
 
-    const password = randomBytes(16).toString('hex');
-    const email = `return-e2e-${fixtureId}@test.local`;
-
-    const adminRole = await prisma.role.upsert({
-      where: { name: RoleName.ADMIN },
-      update: {},
-      create: { name: RoleName.ADMIN },
+    token = await login(app, 'ADMIN', fixtures);
+    productId = await fixtures.createProduct({
+      suffix: 'return-product',
+    });
+    warehouseId = await fixtures.createWarehouse({
+      suffix: 'return-warehouse',
     });
 
-    await prisma.user.create({
-      data: {
-        fullName: 'Return E2E Admin',
-        email,
-        passwordHash: await argon2.hash(password),
-        roleId: adminRole.id,
-      },
-    });
-
-    const login = await request(app.getHttpServer())
-      .post('/api/v1/auth/login')
-      .send({ email, password })
-      .expect(200);
-
-    token = (login.body as LoginResponse).access_token;
-    expect(token).toBeDefined();
-
-    const category = await prisma.productCategory.create({
-      data: { name: `Return E2E Category ${fixtureId}` },
-    });
-
-    const product = await prisma.product.create({
-      data: {
-        reference: `RETURN-E2E-${fixtureId}`,
-        name: `Return E2E Product ${fixtureId}`,
-        minStock: 0,
-        categoryId: category.id,
-      },
-    });
-    productId = product.id;
-
-    const warehouse = await prisma.warehouse.create({
-      data: {
-        name: `Return E2E Warehouse ${fixtureId}`,
-        type: WarehouseType.PRINCIPAL,
-        description: 'Temporary return-traceability E2E fixture',
-      },
-    });
-    warehouseId = warehouse.id;
-
-    await prisma.stockLevel.create({
-      data: { productId, warehouseId, quantity: 0 },
-    });
+    await fixtures.createStockLevel(productId, warehouseId, 0);
   });
 
   afterAll(async () => {
-    await app.close();
-    await prisma.$disconnect();
+    try {
+      if (fixtures) {
+        await fixtures.cleanup();
+      }
+    } finally {
+      if (app) {
+        await app.close();
+      }
+
+      if (prisma) {
+        await prisma.$disconnect();
+      }
+    }
   });
 
   it('persists RETURN_CLIENT and increases stock', async () => {
@@ -145,7 +107,7 @@ describe('Stock movement return traceability (e2e)', () => {
 
     const response = await request(app.getHttpServer())
       .post('/api/v1/stock-movements/return')
-      .set(authHeader())
+      .set(authHeader(token))
       .send({
         type: 'RETURN_CLIENT',
         quantity: 3,
@@ -179,7 +141,7 @@ describe('Stock movement return traceability (e2e)', () => {
 
     const response = await request(app.getHttpServer())
       .post('/api/v1/stock-movements/return')
-      .set(authHeader())
+      .set(authHeader(token))
       .send({
         type: 'RETURN_SUPPLIER',
         quantity: 3,
@@ -213,7 +175,7 @@ describe('Stock movement return traceability (e2e)', () => {
 
     await request(app.getHttpServer())
       .post('/api/v1/stock-movements/return')
-      .set(authHeader())
+      .set(authHeader(token))
       .send({
         type: 'RETURN_SUPPLIER',
         quantity: 3,
@@ -241,11 +203,11 @@ describe('Stock movement return traceability (e2e)', () => {
     const results = await Promise.all([
       request(app.getHttpServer())
         .post('/api/v1/stock-movements/return')
-        .set(authHeader())
+        .set(authHeader(token))
         .send(body),
       request(app.getHttpServer())
         .post('/api/v1/stock-movements/return')
-        .set(authHeader())
+        .set(authHeader(token))
         .send(body),
     ]);
 
@@ -272,11 +234,11 @@ describe('Stock movement return traceability (e2e)', () => {
     const results = await Promise.all([
       request(app.getHttpServer())
         .post('/api/v1/stock-movements')
-        .set(authHeader())
+        .set(authHeader(token))
         .send(body),
       request(app.getHttpServer())
         .post('/api/v1/stock-movements')
-        .set(authHeader())
+        .set(authHeader(token))
         .send(body),
     ]);
 

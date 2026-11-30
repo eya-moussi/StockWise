@@ -1,33 +1,32 @@
 import { INestApplication, Logger } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
-import { RoleName } from '@prisma/client';
-import { randomBytes, randomUUID } from 'crypto';
-import * as argon2 from 'argon2';
 import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import {
+  authHeader,
+  E2E_USERS,
+  getE2eUser,
+  login,
+} from './e2e-auth';
 import { createE2eApp } from './create-e2e-app';
+import { createE2eFixtures, E2eFixtures } from './e2e-fixtures';
 
 jest.setTimeout(20000);
 
 describe('Audit log reliability (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
-
-  const fixtureId = randomUUID();
-  const email = `audit-e2e-${fixtureId}@test.local`;
+  let fixtures: E2eFixtures;
 
   let adminUserId = 0;
   let token = '';
   let categoryId = 0;
 
-  const authHeader = () => ({ Authorization: `Bearer ${token}` });
-
   const buildCreateProductBody = (suffix: string) => ({
-    reference: `AUDIT-E2E-${fixtureId}-${suffix}`,
-    name: `Audit E2E Product ${fixtureId} ${suffix}`,
+    reference: `${fixtures.suffix}-${suffix}`,
+    name: `Audit E2E Product ${fixtures.suffix} ${suffix}`,
     minStock: 0,
     categoryId,
   });
@@ -37,13 +36,15 @@ describe('Audit log reliability (e2e)', () => {
 
     const response = await request(app.getHttpServer())
       .post('/api/v1/products')
-      .set(authHeader())
+      .set(authHeader(token))
       .send(body)
       .expect(201);
 
     const productId = response.body.id;
     expect(Number.isSafeInteger(productId)).toBe(true);
     expect(productId).toBeGreaterThan(0);
+
+    fixtures.registerProduct(productId);
 
     return { body, response, productId: productId as number };
   };
@@ -55,37 +56,11 @@ describe('Audit log reliability (e2e)', () => {
 
     app = await createE2eApp(moduleRef);
     prisma = moduleRef.get(PrismaService);
+    fixtures = createE2eFixtures(prisma, 'audit-log', 'ADMIN');
 
-    const jwtService = moduleRef.get(JwtService);
-    const password = randomBytes(16).toString('hex');
-
-    const adminRole = await prisma.role.upsert({
-      where: { name: RoleName.ADMIN },
-      update: {},
-      create: { name: RoleName.ADMIN },
-    });
-
-    const user = await prisma.user.create({
-      data: {
-        fullName: `Audit E2E Admin ${fixtureId}`,
-        email,
-        passwordHash: await argon2.hash(password),
-        roleId: adminRole.id,
-      },
-    });
-
-    adminUserId = user.id;
-    token = jwtService.sign({
-      sub: String(user.id),
-      email,
-      role: RoleName.ADMIN,
-    });
-
-    const category = await prisma.productCategory.create({
-      data: { name: `Audit E2E Category ${fixtureId}` },
-    });
-
-    categoryId = category.id;
+    token = await login(app, 'ADMIN', fixtures);
+    adminUserId = (await getE2eUser(prisma, 'ADMIN')).id;
+    categoryId = await fixtures.createCategory('audit-log');
   });
 
   afterEach(() => {
@@ -94,30 +69,8 @@ describe('Audit log reliability (e2e)', () => {
 
   afterAll(async () => {
     try {
-      if (prisma) {
-        if (categoryId > 0) {
-          await prisma.product.deleteMany({
-            where: { categoryId },
-          });
-        }
-
-        if (adminUserId > 0) {
-          await prisma.auditLog.deleteMany({
-            where: { userId: adminUserId },
-          });
-        }
-
-        if (categoryId > 0) {
-          await prisma.productCategory.delete({
-            where: { id: categoryId },
-          });
-        }
-
-        if (adminUserId > 0) {
-          await prisma.user.delete({
-            where: { id: adminUserId },
-          });
-        }
+      if (fixtures) {
+        await fixtures.cleanup();
       }
     } finally {
       if (app) {
@@ -149,7 +102,7 @@ describe('Audit log reliability (e2e)', () => {
         entity: '/api/v1/products',
         entityId: productId,
         userId: adminUserId,
-        userEmail: email,
+        userEmail: E2E_USERS.ADMIN.email,
         createdAt: { gte: requestStartedAt },
       },
       orderBy: { createdAt: 'desc' },
@@ -161,7 +114,7 @@ describe('Audit log reliability (e2e)', () => {
       entity: '/api/v1/products',
       entityId: productId,
       userId: adminUserId,
-      userEmail: email,
+      userEmail: E2E_USERS.ADMIN.email,
     });
   });
 
