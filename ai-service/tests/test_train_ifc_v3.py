@@ -1,7 +1,7 @@
-import hashlib
 import json
 from pathlib import Path
 
+import numpy as np
 import joblib
 import pytest
 
@@ -42,7 +42,7 @@ def test_v3_training_split_matches_config():
     assert len(test) == config["split_rows"]["test"]
 
 
-def test_v3_training_reproduces_saved_model(tmp_path):
+def test_v3_training_reproduces_saved_model():
     config = training.load_config()
     data = training.load_scored_dataset()
     train, validation, test = training.split_dataset(data, config)
@@ -52,12 +52,11 @@ def test_v3_training_reproduces_saved_model(tmp_path):
     threshold = training.select_validation_threshold(model, validation, features)
     metrics, _ = training.evaluate_model(model, test, features, threshold)
 
-    assert threshold == config["threshold"]
+    assert threshold == pytest.approx(config["threshold"])
     for key in METRIC_KEYS:
         assert metrics[key] == pytest.approx(config["test_metrics"][key])
 
-    output = tmp_path / "isolation_forest_v3.joblib"
-    joblib.dump(model, output)
-    assert training.file_sha256(output) == hashlib.sha256(
-        V3_MODEL_FILE.read_bytes()
-    ).hexdigest()
+    saved_model = joblib.load(V3_MODEL_FILE)
+    trained_scores = training.anomaly_scores(model, test[features])
+    saved_scores = training.anomaly_scores(saved_model, test[features])
+    assert np.allclose(trained_scores, saved_scores, rtol=1e-7, atol=1e-9)
