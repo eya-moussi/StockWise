@@ -65,8 +65,8 @@ describe('AnomalyDetectionService', () => {
     }
 
     return JSON.parse(init.body) as {
-      movement: { id: number; type: string };
-      history: Array<{ type: string }>;
+      movement: { id: number; type: string; quantity: number };
+      history: Array<{ type: string; quantity: number }>;
     };
   };
 
@@ -249,6 +249,61 @@ describe('AnomalyDetectionService', () => {
     expect(returnHistory.map((item) => item.type)).toEqual(['RETURN_SUPPLIER']);
   });
 
+  it('sends negative correction quantities as positive magnitudes without mutating records', async () => {
+    const correction: DetectedMovement = {
+      id: 18,
+      type: 'CORRECTION',
+      quantity: -7,
+      productId: 1,
+      warehouseId: 1,
+      createdAt: new Date('2026-11-25T12:00:00Z'),
+    };
+    const correctionHistory = [
+      {
+        type: 'CORRECTION',
+        quantity: -3,
+        productId: 1,
+        warehouseId: 1,
+        createdAt: new Date('2026-11-24T10:00:00Z'),
+      },
+      {
+        type: 'IN',
+        quantity: 5,
+        productId: 1,
+        warehouseId: 1,
+        createdAt: new Date('2026-11-23T10:00:00Z'),
+      },
+    ];
+    prisma.stockMovement.findMany.mockResolvedValueOnce(correctionHistory);
+    fetchSpy.mockResolvedValue(
+      jsonResponse(predictionBody({ is_anomaly: false })),
+    );
+
+    await service.detectAndRecord(correction);
+
+    const payload = readPredictionPayload();
+    expect(payload.movement).toMatchObject({
+      id: 18,
+      type: 'CORRECTION',
+      quantity: 7,
+    });
+    expect(payload.history.map((item) => item.quantity)).toEqual([5, 3]);
+    expect(correction.quantity).toBe(-7);
+    expect(correctionHistory.map((item) => item.quantity)).toEqual([-3, 5]);
+  });
+
+  it('leaves positive movement quantities unchanged in the FastAPI payload', async () => {
+    fetchSpy.mockResolvedValue(
+      jsonResponse(predictionBody({ is_anomaly: false })),
+    );
+
+    await service.detectAndRecord(movement);
+
+    const payload = readPredictionPayload();
+    expect(payload.movement.quantity).toBe(300);
+    expect(payload.history.map((item) => item.quantity)).toEqual([30, 40]);
+  });
+
   it('does not record an alert when the movement is normal', async () => {
     fetchSpy.mockResolvedValue(
       jsonResponse(predictionBody({ score: 0.001, is_anomaly: false })),
@@ -345,6 +400,21 @@ describe('AnomalyDetectionService', () => {
     expect(prisma.alert.upsert).not.toHaveBeenCalled();
   });
 
+  it('reports a skipped outcome for a FastAPI 422 validation response', async () => {
+    fetchSpy.mockResolvedValue(
+      new Response('validation error', { status: 422 }),
+    );
+
+    const outcome = await service.detectAndRecord(movement);
+
+    expect(outcome).toEqual({
+      status: 'skipped',
+      reason: 'non_2xx',
+      detail: 'AI service responded with status 422',
+    });
+    expect(prisma.alert.upsert).not.toHaveBeenCalled();
+  });
+
   it('reports a skipped outcome for malformed JSON', async () => {
     fetchSpy.mockResolvedValue(new Response('not json'));
 
@@ -409,6 +479,30 @@ describe('AnomalyDetectionService', () => {
       detail: 'DB read failed',
     });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('converts an unexpected detection error to a skipped outcome', async () => {
+    const throwingPayload = {
+      get score(): number {
+        throw new Error('unexpected payload failure');
+      },
+    };
+    fetchSpy.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve(throwingPayload),
+    } as Response);
+
+    const outcome = await service.detectAndRecord(movement);
+
+    expect(outcome).toEqual({
+      status: 'skipped',
+      reason: 'unexpected_error',
+      detail: 'unexpected payload failure',
+    });
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('[unexpected_error]'),
+    );
   });
 
   it('normalizes a trailing slash in AI_SERVICE_URL', async () => {

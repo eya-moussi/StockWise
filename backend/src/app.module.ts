@@ -15,6 +15,7 @@ import { LocationsModule } from './locations/locations.module';
 import { StockMovementsModule } from './stock-movements/stock-movements.module';
 import { StockLevelsModule } from './stock-levels/stock-levels.module';
 import { InventoryCountsModule } from './inventory-counts/inventory-counts.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 import * as Joi from 'joi';
 
 @Module({
@@ -38,6 +39,7 @@ import * as Joi from 'joi';
     StockMovementsModule,
     StockLevelsModule,
     InventoryCountsModule,
+    DashboardModule,
     AuditLogsModule,
     AnomalyDetectionModule,
     AlertsModule,

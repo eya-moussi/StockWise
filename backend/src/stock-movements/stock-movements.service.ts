@@ -79,8 +79,7 @@ export class StockMovementsService {
     const { productId, warehouseId, locationId, quantity, reference, reason } =
       input;
 
-    const isCorrection =
-      stockEffectType === PrismaStockMovementType.CORRECTION;
+    const isCorrection = stockEffectType === PrismaStockMovementType.CORRECTION;
     if (
       !Number.isInteger(quantity) ||
       (isCorrection ? quantity === 0 : quantity <= 0)
@@ -245,12 +244,12 @@ export class StockMovementsService {
         },
       });
 
-      await tx.stockMovement.update({
+      const linkedOutMovement = await tx.stockMovement.update({
         where: { id: outMovement.id },
         data: { relatedMovementId: inMovement.id },
       });
 
-      return { outMovement, inMovement };
+      return { outMovement: linkedOutMovement, inMovement };
     });
 
     await this.anomalyDetection.detectAndRecord(result.outMovement);
@@ -267,10 +266,7 @@ export class StockMovementsService {
         ...(warehouseId && { warehouseId }),
         ...(locationId && { locationId }),
       },
-      orderBy: [
-        { createdAt: 'desc' },
-        { id: 'desc' },
-      ],
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: {
         product: true,
         warehouse: true,
@@ -283,10 +279,7 @@ export class StockMovementsService {
     const [data, total] = await this.prisma.$transaction([
       this.prisma.stockMovement.findMany({
         take: 5,
-        orderBy: [
-          { createdAt: 'desc' },
-          { id: 'desc' },
-        ],
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         include: {
           product: true,
           warehouse: true,

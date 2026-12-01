@@ -8,47 +8,189 @@ import {
   StockMovementType,
 } from './dto/create-stock-movement.dto';
 import { CreateTransferDto } from './dto/create-transfer.dto';
-import { AnomalyDetectionService } from '../anomaly-detection/anomaly-detection.service';
+import {
+  AnomalyDetectionService,
+  DetectedMovement,
+  DetectionOutcome,
+} from '../anomaly-detection/anomaly-detection.service';
+
+type MovementRecord = DetectedMovement & {
+  createdById: number;
+  locationId?: number | null;
+  reference?: string | null;
+  reason?: string | null;
+  relatedMovementId?: number | null;
+};
+
+type MovementCreateData = Pick<
+  MovementRecord,
+  'type' | 'quantity' | 'productId' | 'warehouseId' | 'createdById'
+> & {
+  locationId?: number | null;
+  reference?: string | null;
+  reason?: string | null;
+  relatedMovementId?: number | null;
+};
+
+type FindManyArgs = {
+  where?: Record<string, unknown>;
+  orderBy?: unknown[];
+  include?: Record<string, boolean>;
+  take?: number;
+};
+
+type StockLevelMock = {
+  updateMany: jest.Mock<
+    Promise<{ count: number }>,
+    [args: { where: Record<string, unknown>; data: Record<string, unknown> }]
+  >;
+  upsert: jest.Mock<Promise<unknown>, [args: Record<string, unknown>]>;
+};
+
+type StockMovementMock = {
+  create: jest.Mock<
+    Promise<MovementRecord>,
+    [args: { data: MovementCreateData }]
+  >;
+  update: jest.Mock<
+    Promise<MovementRecord>,
+    [args: { where: { id: number }; data: { relatedMovementId: number } }]
+  >;
+  findMany: jest.Mock<Promise<MovementRecord[]>, [args?: FindManyArgs]>;
+  count: jest.Mock<Promise<number>, []>;
+};
+
+type TransactionClient = {
+  stockLevel: StockLevelMock;
+  stockMovement: Pick<StockMovementMock, 'create' | 'update'>;
+};
+
+type TransactionArg =
+  ((tx: TransactionClient) => Promise<unknown>) | readonly Promise<unknown>[];
+
+type LookupMock = jest.Mock<
+  Promise<{ id: number } | null>,
+  [args: { where: Record<string, unknown> }]
+>;
+
+type PrismaMock = {
+  product: { findUnique: LookupMock };
+  warehouse: { findUnique: LookupMock };
+  location: { findFirst: LookupMock };
+  stockMovement: StockMovementMock;
+  $transaction: jest.Mock<Promise<unknown>, [arg: TransactionArg]>;
+};
+
+const anyNumber: unknown = expect.any(Number);
 
 describe('StockMovementsService', () => {
   let service: StockMovementsService;
-  let prisma: any;
-  let anomalyDetection: jest.Mocked<Pick<AnomalyDetectionService, 'detectAndRecord'>>;
-  let transaction: any;
+  let prisma: PrismaMock;
+  let anomalyDetection: jest.Mocked<
+    Pick<AnomalyDetectionService, 'detectAndRecord'>
+  >;
+  let transaction: TransactionClient;
   let movementId: number;
 
-  beforeEach(async () => {
+  beforeEach(() => {
     movementId = 0;
+    const movementsById = new Map<number, MovementRecord>();
+
     transaction = {
       stockLevel: {
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        upsert: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn<
+          Promise<{ count: number }>,
+          [
+            args: {
+              where: Record<string, unknown>;
+              data: Record<string, unknown>;
+            },
+          ]
+        >(() => Promise.resolve({ count: 1 })),
+        upsert: jest.fn<Promise<unknown>, [args: Record<string, unknown>]>(() =>
+          Promise.resolve({}),
+        ),
       },
       stockMovement: {
-        create: jest.fn(async ({ data }) => ({ id: ++movementId, ...data })),
-        update: jest.fn(async ({ where, data }) => ({ ...where, ...data })),
+        create: jest.fn<
+          Promise<MovementRecord>,
+          [args: { data: MovementCreateData }]
+        >(({ data }) => {
+          const record: MovementRecord = {
+            id: ++movementId,
+            type: data.type,
+            quantity: data.quantity,
+            productId: data.productId,
+            warehouseId: data.warehouseId,
+            createdById: data.createdById,
+            createdAt: new Date(),
+            ...(data.locationId !== undefined
+              ? { locationId: data.locationId }
+              : {}),
+            ...(data.reference !== undefined
+              ? { reference: data.reference }
+              : {}),
+            ...(data.reason !== undefined ? { reason: data.reason } : {}),
+            ...(data.relatedMovementId !== undefined
+              ? { relatedMovementId: data.relatedMovementId }
+              : {}),
+          };
+          movementsById.set(record.id, record);
+          return Promise.resolve(record);
+        }),
+        update: jest.fn<
+          Promise<MovementRecord>,
+          [args: { where: { id: number }; data: { relatedMovementId: number } }]
+        >(({ where, data }) => {
+          const existing = movementsById.get(where.id);
+          if (!existing) {
+            throw new Error(`Movement ${where.id} was not created`);
+          }
+          const updated: MovementRecord = {
+            ...existing,
+            relatedMovementId: data.relatedMovementId,
+          };
+          movementsById.set(updated.id, updated);
+          return Promise.resolve(updated);
+        }),
       },
     };
+
+    const findExisting = () =>
+      jest.fn<
+        Promise<{ id: number } | null>,
+        [args: { where: Record<string, unknown> }]
+      >(() => Promise.resolve({ id: 1 }));
+
     prisma = {
-      product: { findUnique: jest.fn().mockResolvedValue({ id: 1 }) },
-      warehouse: { findUnique: jest.fn().mockResolvedValue({ id: 1 }) },
-      location: { findFirst: jest.fn().mockResolvedValue({ id: 1 }) },
-      stockMovement: { findMany: jest.fn().mockResolvedValue([]) },
-      $transaction: jest.fn((arg) =>
-        Array.isArray(arg) ? Promise.all(arg) : arg(transaction),
+      product: { findUnique: findExisting() },
+      warehouse: { findUnique: findExisting() },
+      location: { findFirst: findExisting() },
+      stockMovement: {
+        create: transaction.stockMovement.create,
+        update: transaction.stockMovement.update,
+        findMany: jest.fn<Promise<MovementRecord[]>, [args?: FindManyArgs]>(
+          () => Promise.resolve([]),
+        ),
+        count: jest.fn<Promise<number>, []>(() => Promise.resolve(0)),
+      },
+      $transaction: jest.fn<Promise<unknown>, [arg: TransactionArg]>((arg) =>
+        typeof arg === 'function' ? arg(transaction) : Promise.all(arg),
       ),
     };
-    prisma.stockMovement.count = jest.fn().mockResolvedValue(0);
     anomalyDetection = {
-      detectAndRecord: jest.fn().mockResolvedValue({
-        status: 'normal',
-        score: 0,
-        threshold: 0,
-        modelVersion: 'v3',
-      }),
+      detectAndRecord: jest.fn<Promise<DetectionOutcome>, [DetectedMovement]>(
+        () =>
+          Promise.resolve({
+            status: 'normal',
+            score: 0,
+            threshold: 0,
+            modelVersion: 'v3',
+          }),
+      ),
     };
     service = new StockMovementsService(
-      prisma as PrismaService,
+      prisma as unknown as PrismaService,
       anomalyDetection as unknown as AnomalyDetectionService,
     );
   });
@@ -76,7 +218,7 @@ describe('StockMovementsService', () => {
         type: 'IN',
         quantity: 5,
         createdById: 7,
-      }),
+      }) as unknown,
     });
     expect(anomalyDetection.detectAndRecord).toHaveBeenCalledTimes(1);
     expect(anomalyDetection.detectAndRecord).toHaveBeenCalledWith(
@@ -85,9 +227,14 @@ describe('StockMovementsService', () => {
   });
 
   it('rejects generic movement types other than IN and OUT', async () => {
-    await expect(
-      service.create({ ...movement, type: 'TRANSFER' } as any, 7),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    const invalidMovement: CreateStockMovementDto = {
+      ...movement,
+      type: 'TRANSFER' as StockMovementType,
+    };
+
+    await expect(service.create(invalidMovement, 7)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
 
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -132,7 +279,7 @@ describe('StockMovementsService', () => {
         type: 'OUT',
         quantity: 2,
         createdById: 7,
-      }),
+      }) as unknown,
     });
   });
 
@@ -160,8 +307,11 @@ describe('StockMovementsService', () => {
         quantity: -3,
         reason: 'Count discrepancy',
         createdById: 7,
-      }),
+      }) as unknown,
     });
+    expect(anomalyDetection.detectAndRecord).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'CORRECTION', quantity: -3 }),
+    );
   });
 
   it('applies positive corrections as increments from zero', async () => {
@@ -214,6 +364,32 @@ describe('StockMovementsService', () => {
     expect(transaction.stockMovement.create).not.toHaveBeenCalled();
   });
 
+  it('returns the persisted movement when anomaly detection is skipped', async () => {
+    anomalyDetection.detectAndRecord.mockResolvedValueOnce({
+      status: 'skipped',
+      reason: 'non_2xx',
+      detail: 'AI service responded with status 422',
+    });
+
+    const result = await service.createCorrection(
+      { productId: 1, warehouseId: 2, quantity: -2 },
+      7,
+    );
+
+    expect(result).toMatchObject({
+      id: anyNumber,
+      type: 'CORRECTION',
+      quantity: -2,
+    });
+    expect(transaction.stockLevel.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { quantity: { decrement: 2 } },
+      }),
+    );
+    expect(transaction.stockMovement.create).toHaveBeenCalledTimes(1);
+    expect(anomalyDetection.detectAndRecord).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects a transfer to the same warehouse before starting a transaction', async () => {
     const transfer: CreateTransferDto = {
       productId: 1,
@@ -261,13 +437,13 @@ describe('StockMovementsService', () => {
     expect(transaction.stockMovement.create).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({
-        data: expect.objectContaining({ createdById: 7 }),
+        data: expect.objectContaining({ createdById: 7 }) as unknown,
       }),
     );
     expect(transaction.stockMovement.create).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        data: expect.objectContaining({ createdById: 7 }),
+        data: expect.objectContaining({ createdById: 7 }) as unknown,
       }),
     );
     expect(transaction.stockMovement.update).toHaveBeenCalledWith({
@@ -296,7 +472,7 @@ describe('StockMovementsService', () => {
           type: expectedType,
           quantity: 2,
           createdById: 7,
-        }),
+        }) as unknown,
       });
       expect(anomalyDetection.detectAndRecord).toHaveBeenCalledWith(
         expect.objectContaining({ type: expectedType, quantity: 2 }),
@@ -350,10 +526,7 @@ describe('StockMovementsService', () => {
 
       expect(prisma.stockMovement.findMany).toHaveBeenCalledWith({
         where: {},
-        orderBy: [
-          { createdAt: 'desc' },
-          { id: 'desc' },
-        ],
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         include: {
           product: true,
           warehouse: true,
@@ -377,10 +550,7 @@ describe('StockMovementsService', () => {
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(prisma.stockMovement.findMany).toHaveBeenCalledWith({
         take: 5,
-        orderBy: [
-          { createdAt: 'desc' },
-          { id: 'desc' },
-        ],
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         include: {
           product: true,
           warehouse: true,
@@ -407,7 +577,10 @@ describe('StockMovementsService', () => {
 
   it('rejects OUT movement with zero quantity', async () => {
     await expect(
-      service.create({ ...movement, type: StockMovementType.OUT, quantity: 0 }, 7),
+      service.create(
+        { ...movement, type: StockMovementType.OUT, quantity: 0 },
+        7,
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(prisma.$transaction).not.toHaveBeenCalled();
@@ -452,10 +625,7 @@ describe('StockMovementsService', () => {
           warehouseId: 4,
           locationId: 5,
         },
-        orderBy: [
-          { createdAt: 'desc' },
-          { id: 'desc' },
-        ],
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         include: {
           product: true,
           warehouse: true,
