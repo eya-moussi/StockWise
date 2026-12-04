@@ -8,6 +8,10 @@ import * as argon2 from 'argon2';
 
 const prisma = new PrismaClient();
 
+const CATEGORY_EPI = 'EPI';
+const CATEGORY_CONSUMABLES = 'Consommables médicaux';
+const CATEGORY_HYGIENE = 'Hygiène et désinfection';
+
 function getRequiredSeedPassword(name: string): string {
   const value = process.env[name];
 
@@ -18,6 +22,32 @@ function getRequiredSeedPassword(name: string): string {
   return value;
 }
 
+function daysAgo(days: number): Date {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+}
+
+async function ensureWarehouse(
+  type: WarehouseType,
+  name: string,
+  description: string,
+) {
+  const existing = await prisma.warehouse.findFirst({
+    where: { type },
+    orderBy: { id: 'asc' },
+  });
+
+  if (existing) {
+    return prisma.warehouse.update({
+      where: { id: existing.id },
+      data: { name, description },
+    });
+  }
+
+  return prisma.warehouse.create({
+    data: { name, type, description },
+  });
+}
+
 async function main() {
   const adminPassword = getRequiredSeedPassword('SEED_ADMIN_PASSWORD');
   const stockManagerPassword = getRequiredSeedPassword(
@@ -25,7 +55,7 @@ async function main() {
   );
   const viewerPassword = getRequiredSeedPassword('SEED_VIEWER_PASSWORD');
 
-  console.log('Starting ERP demo seed...');
+  console.log('Starting medical stock demo seed...');
 
   // ============================================================
   // ROLES
@@ -69,19 +99,19 @@ async function main() {
       email: 'admin@erp.local',
     },
     update: {
-      fullName: 'ERP Administrator',
+      fullName: 'Administrateur ERP',
       passwordHash: adminPasswordHash,
       roleId: adminRole.id,
     },
     create: {
-      fullName: 'ERP Administrator',
+      fullName: 'Administrateur ERP',
       email: 'admin@erp.local',
       passwordHash: adminPasswordHash,
       roleId: adminRole.id,
     },
   });
 
-  await prisma.user.upsert({
+  const stockManager = await prisma.user.upsert({
     where: {
       email: 'stock.manager@erp.local',
     },
@@ -119,181 +149,136 @@ async function main() {
   // PRODUCT CATEGORIES
   // ============================================================
 
-  const rawMaterials = await prisma.productCategory.upsert({
-    where: { name: 'Raw Materials' },
-    update: {},
-    create: { name: 'Raw Materials' },
-  });
+  const categoryNames = [CATEGORY_EPI, CATEGORY_CONSUMABLES, CATEGORY_HYGIENE];
 
-  const finishedGoods = await prisma.productCategory.upsert({
-    where: { name: 'Finished Goods' },
-    update: {},
-    create: { name: 'Finished Goods' },
-  });
+  const categories = new Map<string, number>();
 
-  const packaging = await prisma.productCategory.upsert({
-    where: { name: 'Packaging' },
-    update: {},
-    create: { name: 'Packaging' },
-  });
+  for (const name of categoryNames) {
+    const category = await prisma.productCategory.upsert({
+      where: { name },
+      update: {},
+      create: { name },
+    });
 
-  const maintenance = await prisma.productCategory.upsert({
-    where: { name: 'Maintenance Supplies' },
-    update: {},
-    create: { name: 'Maintenance Supplies' },
-  });
+    categories.set(name, category.id);
+  }
 
   // ============================================================
   // PRODUCTS
   // ============================================================
 
-  const steelSheet = await prisma.product.upsert({
-    where: { reference: 'RM-STEEL-002' },
-    update: {
-      name: 'Steel Sheet 2mm',
-      minStock: 50,
-      categoryId: rawMaterials.id,
-    },
-    create: {
-      reference: 'RM-STEEL-002',
-      name: 'Steel Sheet 2mm',
-      minStock: 50,
-      categoryId: rawMaterials.id,
-    },
-  });
-
-  const industrialMotor = await prisma.product.upsert({
-    where: { reference: 'FG-MOTOR-005' },
-    update: {
-      name: 'Industrial Motor 5kW',
-      minStock: 5,
-      categoryId: finishedGoods.id,
-    },
-    create: {
-      reference: 'FG-MOTOR-005',
-      name: 'Industrial Motor 5kW',
-      minStock: 5,
-      categoryId: finishedGoods.id,
-    },
-  });
-
-  const cardboardBox = await prisma.product.upsert({
-    where: { reference: 'PK-BOX-4030' },
-    update: {
-      name: 'Cardboard Box 40x30',
-      minStock: 100,
-      categoryId: packaging.id,
-    },
-    create: {
-      reference: 'PK-BOX-4030',
-      name: 'Cardboard Box 40x30',
-      minStock: 100,
-      categoryId: packaging.id,
-    },
-  });
-
-  const hydraulicOil = await prisma.product.upsert({
-    where: { reference: 'MT-OIL-20L' },
-    update: {
-      name: 'Hydraulic Oil 20L',
+  const productSeeds = [
+    {
+      reference: 'GNT-NIT-M',
+      name: 'Gants nitrile taille M (boîte 100)',
       minStock: 20,
-      categoryId: maintenance.id,
+      category: CATEGORY_EPI,
     },
-    create: {
-      reference: 'MT-OIL-20L',
-      name: 'Hydraulic Oil 20L',
+    {
+      reference: 'MSK-CHIR-50',
+      name: 'Masques chirurgicaux (boîte 50)',
+      minStock: 30,
+      category: CATEGORY_EPI,
+    },
+    {
+      reference: 'SRG-5ML-100',
+      name: 'Seringues 5 ml (boîte 100)',
+      minStock: 15,
+      category: CATEGORY_CONSUMABLES,
+    },
+    {
+      reference: 'CMP-STR-50',
+      name: 'Compresses stériles (paquet 50)',
+      minStock: 15,
+      category: CATEGORY_CONSUMABLES,
+    },
+    {
+      reference: 'BND-EL-10',
+      name: 'Bandes élastiques 10 cm',
+      minStock: 10,
+      category: CATEGORY_CONSUMABLES,
+    },
+    {
+      reference: 'PAN-ADH-100',
+      name: 'Pansements adhésifs (boîte 100)',
       minStock: 20,
-      categoryId: maintenance.id,
+      category: CATEGORY_CONSUMABLES,
     },
-  });
+    {
+      reference: 'GEL-HYD-500',
+      name: 'Gel hydroalcoolique 500 ml',
+      minStock: 12,
+      category: CATEGORY_HYGIENE,
+    },
+    {
+      reference: 'ALC-70-1L',
+      name: 'Alcool 70% 1L',
+      minStock: 6,
+      category: CATEGORY_HYGIENE,
+    },
+  ];
 
-  const safetyGloves = await prisma.product.upsert({
-    where: { reference: 'MT-GLOVE-100' },
-    update: {
-      name: 'Industrial Safety Gloves',
-      minStock: 30,
-      categoryId: maintenance.id,
-    },
-    create: {
-      reference: 'MT-GLOVE-100',
-      name: 'Industrial Safety Gloves',
-      minStock: 30,
-      categoryId: maintenance.id,
-    },
-  });
+  const products = new Map<string, number>();
+
+  for (const seed of productSeeds) {
+    const categoryId = categories.get(seed.category);
+
+    if (!categoryId) {
+      throw new Error(`Missing category: ${seed.category}`);
+    }
+
+    const product = await prisma.product.upsert({
+      where: { reference: seed.reference },
+      update: {
+        name: seed.name,
+        minStock: seed.minStock,
+        categoryId,
+      },
+      create: {
+        reference: seed.reference,
+        name: seed.name,
+        minStock: seed.minStock,
+        categoryId,
+      },
+    });
+
+    products.set(seed.reference, product.id);
+  }
 
   // ============================================================
   // WAREHOUSES
   // ============================================================
 
-  const warehouseDefinitions = [
-    {
-      name: 'Principal Warehouse',
-      type: WarehouseType.PRINCIPAL,
-      description: 'Main storage warehouse',
-    },
-    {
-      name: 'Production Warehouse',
-      type: WarehouseType.PRODUCTION,
-      description: 'Production storage warehouse',
-    },
-    {
-      name: 'Distribution Warehouse',
-      type: WarehouseType.DISTRIBUTION,
-      description: 'Distribution storage warehouse',
-    },
-    {
-      name: 'Returns Warehouse',
-      type: WarehouseType.RETOUR,
-      description: 'Returned products warehouse',
-    },
-    {
-      name: 'Scrap Warehouse',
-      type: WarehouseType.REBUT,
-      description: 'Scrapped products warehouse',
-    },
-  ];
+  const principal = await ensureWarehouse(
+    WarehouseType.PRINCIPAL,
+    'Dépôt principal',
+    'Réception et stockage central',
+  );
 
-     for (const warehouseData of warehouseDefinitions) {
-           const existing = await prisma.warehouse.findFirst({
-      where: { type: warehouseData.type },
-    });
+  const distribution = await ensureWarehouse(
+    WarehouseType.DISTRIBUTION,
+    'Pharmacie interne',
+    'Stock médicaments et consommables',
+  );
 
-    if (!existing) {
-      await prisma.warehouse.create({
-        data: warehouseData,
-      });
-    }
-  }
+  const production = await ensureWarehouse(
+    WarehouseType.PRODUCTION,
+    'Bloc soins',
+    'Consommation quotidienne des soins',
+  );
 
-  const principal = await prisma.warehouse.findFirst({
-    where: { type: WarehouseType.PRINCIPAL },
-    orderBy: { id: 'asc' },
-  });
+  const retour = await ensureWarehouse(
+    WarehouseType.RETOUR,
+    'Zone retours',
+    'Produits retournés et contrôle',
+  );
 
-  const production = await prisma.warehouse.findFirst({
-    where: { type: WarehouseType.PRODUCTION },
-    orderBy: { id: 'asc' },
-  });
-
-  const distribution = await prisma.warehouse.findFirst({
-    where: { type: WarehouseType.DISTRIBUTION },
-    orderBy: { id: 'asc' },
-  });
-
-  const retour = await prisma.warehouse.findFirst({
-    where: { type: WarehouseType.RETOUR },
-    orderBy: { id: 'asc' },
-  });
-
-  const rebut = await prisma.warehouse.findFirst({
-    where: { type: WarehouseType.REBUT },
-    orderBy: { id: 'asc' },
-  });
-
-  if (!principal || !production || !distribution || !retour || !rebut) {
-    throw new Error('Required warehouses were not found');
-  }
+  const warehouses = new Map<WarehouseType, number>([
+    [WarehouseType.PRINCIPAL, principal.id],
+    [WarehouseType.DISTRIBUTION, distribution.id],
+    [WarehouseType.PRODUCTION, production.id],
+    [WarehouseType.RETOUR, retour.id],
+  ]);
 
   // ============================================================
   // LOCATIONS
@@ -303,18 +288,16 @@ async function main() {
     where: {
       warehouseId_code: {
         warehouseId: principal.id,
-        code: 'A-01',
+        code: 'DP-A1',
       },
     },
     update: {
-      name: 'Main Storage A-01',
-      description: 'Primary raw material storage area',
+      name: 'Allée A - Rack 1',
     },
     create: {
       warehouseId: principal.id,
-      code: 'A-01',
-      name: 'Main Storage A-01',
-      description: 'Primary raw material storage area',
+      code: 'DP-A1',
+      name: 'Allée A - Rack 1',
     },
   });
 
@@ -322,233 +305,302 @@ async function main() {
     where: {
       warehouseId_code: {
         warehouseId: principal.id,
-        code: 'B-01',
+        code: 'DP-A2',
       },
     },
     update: {
-      name: 'Main Storage B-01',
-      description: 'Finished goods storage area',
+      name: 'Allée A - Rack 2',
     },
     create: {
       warehouseId: principal.id,
-      code: 'B-01',
-      name: 'Main Storage B-01',
-      description: 'Finished goods storage area',
+      code: 'DP-A2',
+      name: 'Allée A - Rack 2',
     },
   });
 
-  const productionA = await prisma.location.upsert({
-    where: {
-      warehouseId_code: {
-        warehouseId: production.id,
-        code: 'PROD-01',
-      },
-    },
-    update: {
-      name: 'Production Line 01',
-      description: 'Production staging area',
-    },
-    create: {
-      warehouseId: production.id,
-      code: 'PROD-01',
-      name: 'Production Line 01',
-      description: 'Production staging area',
-    },
-  });
-
-  const distributionA = await prisma.location.upsert({
+  const pharmacyLocation = await prisma.location.upsert({
     where: {
       warehouseId_code: {
         warehouseId: distribution.id,
-        code: 'DIST-01',
+        code: 'PH-01',
       },
     },
     update: {
-      name: 'Distribution Area 01',
-      description: 'Ready-to-ship distribution area',
+      name: 'Armoire pharmacie 1',
     },
     create: {
       warehouseId: distribution.id,
-      code: 'DIST-01',
-      name: 'Distribution Area 01',
-      description: 'Ready-to-ship distribution area',
+      code: 'PH-01',
+      name: 'Armoire pharmacie 1',
     },
   });
 
+  const careLocation = await prisma.location.upsert({
+    where: {
+      warehouseId_code: {
+        warehouseId: production.id,
+        code: 'BS-01',
+      },
+    },
+    update: {
+      name: 'Chariot soins 1',
+    },
+    create: {
+      warehouseId: production.id,
+      code: 'BS-01',
+      name: 'Chariot soins 1',
+    },
+  });
+
+  const returnLocation = await prisma.location.upsert({
+    where: {
+      warehouseId_code: {
+        warehouseId: retour.id,
+        code: 'ZR-01',
+      },
+    },
+    update: {
+      name: 'Zone contrôle retours',
+    },
+    create: {
+      warehouseId: retour.id,
+      code: 'ZR-01',
+      name: 'Zone contrôle retours',
+    },
+  });
+
+  const locations = new Map<WarehouseType, number>([
+    [WarehouseType.PRINCIPAL, principalA.id],
+    [WarehouseType.DISTRIBUTION, pharmacyLocation.id],
+    [WarehouseType.PRODUCTION, careLocation.id],
+    [WarehouseType.RETOUR, returnLocation.id],
+  ]);
+
+  // DP-A2 reste un emplacement secondaire disponible pour les transferts.
+  void principalB;
+
   // ============================================================
-  // STOCK MOVEMENTS
+  // STOCK LEVELS + MOVEMENTS
   // ============================================================
 
-  const movements = [
+  const stockSeeds: Array<{
+    productRef: string;
+    warehouseType: WarehouseType;
+    quantity: number;
+  }> = [
     {
-      reference: 'SEED-IN-001',
-      type: StockMovementType.IN,
-      quantity: 180,
-      productId: steelSheet.id,
-      warehouseId: principal.id,
-      locationId: principalA.id,
-      reason: 'Initial supplier delivery',
+      productRef: 'GNT-NIT-M',
+      warehouseType: WarehouseType.PRINCIPAL,
+      quantity: 715,
     },
     {
-      reference: 'SEED-IN-002',
-      type: StockMovementType.IN,
-      quantity: 12,
-      productId: industrialMotor.id,
-      warehouseId: principal.id,
-      locationId: principalB.id,
-      reason: 'Initial finished goods receipt',
+      productRef: 'GNT-NIT-M',
+      warehouseType: WarehouseType.DISTRIBUTION,
+      quantity: 37,
     },
     {
-      reference: 'SEED-IN-003',
-      type: StockMovementType.IN,
-      quantity: 300,
-      productId: cardboardBox.id,
-      warehouseId: principal.id,
-      locationId: principalB.id,
-      reason: 'Packaging supplier delivery',
+      productRef: 'GNT-NIT-M',
+      warehouseType: WarehouseType.PRODUCTION,
+      quantity: 33,
     },
     {
-      reference: 'SEED-IN-004',
-      type: StockMovementType.IN,
-      quantity: 45,
-      productId: hydraulicOil.id,
-      warehouseId: principal.id,
-      locationId: principalA.id,
-      reason: 'Maintenance supplies delivery',
+      productRef: 'MSK-CHIR-50',
+      warehouseType: WarehouseType.PRINCIPAL,
+      quantity: 304,
     },
     {
-      reference: 'SEED-IN-005',
-      type: StockMovementType.IN,
+      productRef: 'MSK-CHIR-50',
+      warehouseType: WarehouseType.DISTRIBUTION,
+      quantity: 44,
+    },
+    {
+      productRef: 'MSK-CHIR-50',
+      warehouseType: WarehouseType.PRODUCTION,
+      quantity: 39,
+    },
+    {
+      productRef: 'SRG-5ML-100',
+      warehouseType: WarehouseType.PRINCIPAL,
+      quantity: 175,
+    },
+    {
+      productRef: 'SRG-5ML-100',
+      warehouseType: WarehouseType.DISTRIBUTION,
+      quantity: 29,
+    },
+    {
+      productRef: 'SRG-5ML-100',
+      warehouseType: WarehouseType.PRODUCTION,
+      quantity: 26,
+    },
+    {
+      productRef: 'CMP-STR-50',
+      warehouseType: WarehouseType.PRINCIPAL,
+      quantity: 175,
+    },
+    {
+      productRef: 'CMP-STR-50',
+      warehouseType: WarehouseType.DISTRIBUTION,
+      quantity: 29,
+    },
+    {
+      productRef: 'CMP-STR-50',
+      warehouseType: WarehouseType.PRODUCTION,
+      quantity: 26,
+    },
+    {
+      productRef: 'BND-EL-10',
+      warehouseType: WarehouseType.PRINCIPAL,
+      quantity: 135,
+    },
+    {
+      productRef: 'BND-EL-10',
+      warehouseType: WarehouseType.DISTRIBUTION,
+      quantity: 22,
+    },
+    {
+      productRef: 'BND-EL-10',
+      warehouseType: WarehouseType.PRODUCTION,
+      quantity: 20,
+    },
+    {
+      productRef: 'PAN-ADH-100',
+      warehouseType: WarehouseType.PRINCIPAL,
+      quantity: 195,
+    },
+    {
+      productRef: 'PAN-ADH-100',
+      warehouseType: WarehouseType.DISTRIBUTION,
+      quantity: 33,
+    },
+    {
+      productRef: 'PAN-ADH-100',
+      warehouseType: WarehouseType.PRODUCTION,
+      quantity: 30,
+    },
+    {
+      productRef: 'GEL-HYD-500',
+      warehouseType: WarehouseType.PRINCIPAL,
+      quantity: 111,
+    },
+    {
+      productRef: 'GEL-HYD-500',
+      warehouseType: WarehouseType.DISTRIBUTION,
       quantity: 18,
-      productId: safetyGloves.id,
-      warehouseId: principal.id,
-      locationId: principalA.id,
-      reason: 'Safety equipment delivery',
     },
     {
-      reference: 'SEED-OUT-001',
-      type: StockMovementType.OUT,
-      quantity: 40,
-      productId: steelSheet.id,
-      warehouseId: principal.id,
-      locationId: principalA.id,
-      reason: 'Production material issue',
+      productRef: 'GEL-HYD-500',
+      warehouseType: WarehouseType.PRODUCTION,
+      quantity: 17,
     },
     {
-      reference: 'SEED-OUT-002',
-      type: StockMovementType.OUT,
-      quantity: 4,
-      productId: industrialMotor.id,
-      warehouseId: principal.id,
-      locationId: principalB.id,
-      reason: 'Customer shipment',
+      productRef: 'ALC-70-1L',
+      warehouseType: WarehouseType.PRINCIPAL,
+      quantity: 63,
     },
     {
-      reference: 'SEED-OUT-003',
-      type: StockMovementType.OUT,
-      quantity: 150,
-      productId: cardboardBox.id,
-      warehouseId: principal.id,
-      locationId: principalB.id,
-      reason: 'Distribution order',
+      productRef: 'ALC-70-1L',
+      warehouseType: WarehouseType.DISTRIBUTION,
+      quantity: 208,
     },
     {
-      reference: 'SEED-OUT-004',
-      type: StockMovementType.OUT,
-      quantity: 10,
-      productId: hydraulicOil.id,
-      warehouseId: principal.id,
-      locationId: principalA.id,
-      reason: 'Maintenance consumption',
-    },
-    {
-      reference: 'SEED-IN-006',
-      type: StockMovementType.IN,
-      quantity: 40,
-      productId: steelSheet.id,
-      warehouseId: production.id,
-      locationId: productionA.id,
-      reason: 'Production staging transfer',
-    },
-    {
-      reference: 'SEED-IN-007',
-      type: StockMovementType.IN,
-      quantity: 8,
-      productId: industrialMotor.id,
-      warehouseId: distribution.id,
-      locationId: distributionA.id,
-      reason: 'Finished goods received for distribution',
+      productRef: 'ALC-70-1L',
+      warehouseType: WarehouseType.PRODUCTION,
+      quantity: 7,
     },
   ];
 
-  for (const movement of movements) {
-    const existing = await prisma.stockMovement.findFirst({
-      where: {
-        reference: movement.reference,
-      },
+  const consumptions: Record<string, number[]> = {
+    'GNT-NIT-M': [40, 60, 35, 50, 45, 30],
+    'MSK-CHIR-50': [30, 25, 40, 20, 35, 30],
+    'SRG-5ML-100': [15, 20, 10, 25, 18, 12],
+    'CMP-STR-50': [12, 18, 10, 20, 15, 10],
+    'BND-EL-10': [10, 8, 12, 6, 9, 7],
+    'PAN-ADH-100': [15, 12, 18, 10, 14, 11],
+    'GEL-HYD-500': [8, 10, 6, 12, 9, 7],
+    'ALC-70-1L': [6, 4, 8, 5, 7, 3],
+  };
+
+  const principalQuantities = new Map<string, number>();
+
+  for (const stock of stockSeeds) {
+    const productId = products.get(stock.productRef);
+    const warehouseId = warehouses.get(stock.warehouseType);
+    const locationId = locations.get(stock.warehouseType);
+
+    if (!productId || !warehouseId) {
+      throw new Error(`Missing product or warehouse for ${stock.productRef}`);
+    }
+
+    if (stock.warehouseType === WarehouseType.PRINCIPAL) {
+      principalQuantities.set(stock.productRef, stock.quantity);
+    }
+
+    const isPrincipal = stock.warehouseType === WarehouseType.PRINCIPAL;
+    const outs = isPrincipal ? (consumptions[stock.productRef] ?? []) : [];
+    const totalOut = outs.reduce((sum, value) => sum + value, 0);
+    const initialQuantity = stock.quantity + totalOut;
+    const baseReference = `SEED-MED-${stock.productRef}-${stock.warehouseType}`;
+
+    const inReference = `${baseReference}-IN`;
+    const existingIn = await prisma.stockMovement.findFirst({
+      where: { reference: inReference },
     });
 
-    if (!existing) {
+    if (!existingIn) {
       await prisma.stockMovement.create({
-        data: movement,
+        data: {
+          reference: inReference,
+          type: StockMovementType.IN,
+          quantity: initialQuantity,
+          productId,
+          warehouseId,
+          locationId,
+          reason: 'Réception initiale (stock de démonstration)',
+          createdAt: daysAgo(50),
+          createdById: stockManager.id,
+        },
       });
     }
-  }
 
-  // ============================================================
-  // STOCK LEVELS
-  // ============================================================
+    for (let index = 0; index < outs.length; index += 1) {
+      const outReference = `${baseReference}-OUT-${index + 1}`;
+      const existingOut = await prisma.stockMovement.findFirst({
+        where: { reference: outReference },
+      });
 
-  const stockLevels = [
-    {
-      productId: steelSheet.id,
-      warehouseId: principal.id,
-      quantity: 140,
-    },
-    {
-      productId: industrialMotor.id,
-      warehouseId: principal.id,
-      quantity: 8,
-    },
-    {
-      productId: cardboardBox.id,
-      warehouseId: principal.id,
-      quantity: 150,
-    },
-    {
-      productId: hydraulicOil.id,
-      warehouseId: principal.id,
-      quantity: 35,
-    },
-    {
-      productId: safetyGloves.id,
-      warehouseId: principal.id,
-      quantity: 18,
-    },
-    {
-      productId: steelSheet.id,
-      warehouseId: production.id,
-      quantity: 40,
-    },
-    {
-      productId: industrialMotor.id,
-      warehouseId: distribution.id,
-      quantity: 8,
-    },
-  ];
+      if (!existingOut) {
+        await prisma.stockMovement.create({
+          data: {
+            reference: outReference,
+            type: StockMovementType.OUT,
+            quantity: outs[index],
+            productId,
+            warehouseId,
+            locationId,
+            reason: 'Consommation de démonstration',
+            createdAt: daysAgo(40 - index * 5),
+            createdById: stockManager.id,
+          },
+        });
+      }
+    }
 
-  for (const stock of stockLevels) {
     await prisma.stockLevel.upsert({
       where: {
         productId_warehouseId: {
-          productId: stock.productId,
-          warehouseId: stock.warehouseId,
+          productId,
+          warehouseId,
         },
       },
       update: {
         quantity: stock.quantity,
       },
-      create: stock,
+      create: {
+        productId,
+        warehouseId,
+        quantity: stock.quantity,
+      },
     });
   }
 
@@ -564,6 +616,10 @@ async function main() {
   });
 
   if (!existingCount) {
+    const glovesQuantity = principalQuantities.get('GNT-NIT-M') ?? 0;
+    const masksQuantity = principalQuantities.get('MSK-CHIR-50') ?? 0;
+    const syringesQuantity = principalQuantities.get('SRG-5ML-100') ?? 0;
+
     await prisma.inventoryCount.create({
       data: {
         warehouseId: principal.id,
@@ -571,22 +627,22 @@ async function main() {
         lines: {
           create: [
             {
-              productId: steelSheet.id,
-              systemQty: 140,
-              countedQty: 140,
+              productId: products.get('GNT-NIT-M') as number,
+              systemQty: glovesQuantity,
+              countedQty: glovesQuantity,
               discrepancy: 0,
             },
             {
-              productId: industrialMotor.id,
-              systemQty: 8,
-              countedQty: 7,
-              discrepancy: -1,
-              justification: 'One unit damaged during handling',
+              productId: products.get('MSK-CHIR-50') as number,
+              systemQty: masksQuantity,
+              countedQty: masksQuantity - 2,
+              discrepancy: -2,
+              justification: 'Deux boîtes endommagées lors de la réception',
             },
             {
-              productId: cardboardBox.id,
-              systemQty: 150,
-              countedQty: 150,
+              productId: products.get('SRG-5ML-100') as number,
+              systemQty: syringesQuantity,
+              countedQty: syringesQuantity,
               discrepancy: 0,
             },
           ],
@@ -621,7 +677,7 @@ async function main() {
   // DONE
   // ============================================================
 
-  console.log('ERP demo seed completed successfully.');
+  console.log('Medical stock demo seed completed successfully.');
 }
 
 main()
