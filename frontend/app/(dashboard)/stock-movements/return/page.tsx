@@ -1,19 +1,14 @@
-
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  RotateCcw,
-  PackageCheck,
-  Truck,
-} from "lucide-react";
+import { ArrowLeft, RotateCcw, PackageCheck, Truck } from "lucide-react";
 
 import { productsService } from "@/services/products";
 import { warehousesService } from "@/services/warehouses";
+import { stockLevelsService } from "@/services/stock-levels";
 import { stockMovementsService } from "@/services/stock-movements";
 
 type ReturnType = "RETURN_CLIENT" | "RETURN_SUPPLIER";
@@ -39,6 +34,39 @@ export default function CreateReturnPage() {
     queryFn: warehousesService.getAll,
   });
 
+  const { data: stockLevels = [] } = useQuery({
+    queryKey: ["stock-levels"],
+    queryFn: stockLevelsService.getAll,
+  });
+
+  const selectedProductId = Number(productId);
+  const selectedWarehouseId = Number(warehouseId);
+  // RETURN_CLIENT adds stock (destination can be new); RETURN_SUPPLIER removes it.
+  const enforceStock = type === "RETURN_SUPPLIER";
+
+  const warehouseIdsForProduct = new Set(
+    stockLevels
+      .filter((level) => level.productId === selectedProductId)
+      .filter((level) => (enforceStock ? level.quantity > 0 : true))
+      .map((level) => level.warehouseId),
+  );
+  const productIdsForWarehouse = new Set(
+    stockLevels
+      .filter((level) => level.warehouseId === selectedWarehouseId)
+      .filter((level) => (enforceStock ? level.quantity > 0 : true))
+      .map((level) => level.productId),
+  );
+
+  const allProducts = productsData?.data ?? [];
+  const products =
+    selectedWarehouseId > 0 && productIdsForWarehouse.size > 0
+      ? allProducts.filter((product) => productIdsForWarehouse.has(product.id))
+      : allProducts;
+  const filteredWarehouses =
+    selectedProductId > 0 && warehouseIdsForProduct.size > 0
+      ? warehouses.filter((warehouse) => warehouseIdsForProduct.has(warehouse.id))
+      : warehouses;
+
   const mutation = useMutation({
     mutationFn: () =>
       stockMovementsService.createReturn({
@@ -46,34 +74,45 @@ export default function CreateReturnPage() {
         productId: Number(productId),
         warehouseId: Number(warehouseId),
         quantity: Number(quantity),
-        ...(reference.trim()
-          ? { reference: reference.trim() }
-          : {}),
+        ...(reference.trim() ? { reference: reference.trim() } : {}),
       }),
-
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ["stock-movements"],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["products"],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["dashboard"],
-        }),
+        queryClient.invalidateQueries({ queryKey: ["stock-movements"] }),
+        queryClient.invalidateQueries({ queryKey: ["products"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["stock-levels"] }),
       ]);
-
       router.push("/stock-movements");
     },
-
     onError: (error) => {
       console.error("Erreur création retour :", error);
       setFormError(
-        "Impossible d'enregistrer le retour. Vérifiez les données et la disponibilité du stock."
+        "Impossible d'enregistrer le retour. Vérifiez les données et la disponibilité du stock.",
       );
     },
   });
+
+  function handleTypeChange(next: ReturnType) {
+    setType(next);
+    const enforce = next === "RETURN_SUPPLIER";
+    const pid = Number(productId);
+    const wid = Number(warehouseId);
+    if (pid > 0 && wid > 0) {
+      const match = stockLevels.some(
+        (level) =>
+          level.productId === pid &&
+          level.warehouseId === wid &&
+          (enforce ? level.quantity > 0 : true),
+      );
+      const hasAnyForPair =
+        stockLevels.some((level) => level.productId === pid) ||
+        stockLevels.some((level) => level.warehouseId === wid);
+      if (hasAnyForPair && !match) {
+        setWarehouseId("");
+      }
+    }
+  }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -87,7 +126,6 @@ export default function CreateReturnPage() {
       setFormError("Veuillez sélectionner un produit et un entrepôt.");
       return;
     }
-
     if (
       !Number.isInteger(productNumber) ||
       productNumber < 1 ||
@@ -97,18 +135,13 @@ export default function CreateReturnPage() {
       setFormError("Veuillez sélectionner des données valides.");
       return;
     }
-
     if (!Number.isInteger(quantityNumber) || quantityNumber <= 0) {
-      setFormError(
-        "La quantité doit être un entier strictement positif."
-      );
+      setFormError("La quantité doit être un entier strictement positif.");
       return;
     }
 
     mutation.mutate();
   }
-
-  const products = productsData?.data ?? [];
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -121,9 +154,7 @@ export default function CreateReturnPage() {
       </Link>
 
       <div className="mb-8">
-        <p className="mb-2 text-sm text-[#6b7194]">
-          Gestion du stock
-        </p>
+        <p className="mb-2 text-sm text-[#6b7194]">Gestion du stock</p>
         <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
           Enregistrer un retour
         </h1>
@@ -144,7 +175,7 @@ export default function CreateReturnPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <button
               type="button"
-              onClick={() => setType("RETURN_CLIENT")}
+              onClick={() => handleTypeChange("RETURN_CLIENT")}
               className={`flex items-center gap-3 rounded-xl border p-4 text-left transition ${
                 type === "RETURN_CLIENT"
                   ? "border-green-300 bg-green-50 ring-1 ring-green-200"
@@ -166,7 +197,7 @@ export default function CreateReturnPage() {
 
             <button
               type="button"
-              onClick={() => setType("RETURN_SUPPLIER")}
+              onClick={() => handleTypeChange("RETURN_SUPPLIER")}
               className={`flex items-center gap-3 rounded-xl border p-4 text-left transition ${
                 type === "RETURN_SUPPLIER"
                   ? "border-orange-300 bg-orange-50 ring-1 ring-orange-200"
@@ -195,7 +226,22 @@ export default function CreateReturnPage() {
             </label>
             <select
               value={productId}
-              onChange={(event) => setProductId(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                setProductId(next);
+                const nextId = Number(next);
+                if (nextId > 0 && warehouseId) {
+                  const allowed = new Set(
+                    stockLevels
+                      .filter((level) => level.productId === nextId)
+                      .filter((level) => (enforceStock ? level.quantity > 0 : true))
+                      .map((level) => level.warehouseId),
+                  );
+                  if (allowed.size > 0 && !allowed.has(Number(warehouseId))) {
+                    setWarehouseId("");
+                  }
+                }
+              }}
               disabled={productsLoading}
               className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
               required
@@ -203,7 +249,9 @@ export default function CreateReturnPage() {
               <option value="">
                 {productsLoading
                   ? "Chargement..."
-                  : "Sélectionner un produit"}
+                  : selectedWarehouseId > 0
+                    ? "Sélectionner un produit (de cet entrepôt)"
+                    : "Sélectionner un produit"}
               </option>
               {products.map((product) => (
                 <option key={product.id} value={product.id}>
@@ -211,6 +259,11 @@ export default function CreateReturnPage() {
                 </option>
               ))}
             </select>
+            {selectedWarehouseId > 0 && products.length === 0 && (
+              <p className="mt-2 text-xs text-[#9298b4]">
+                Aucun produit associé à cet entrepôt.
+              </p>
+            )}
           </div>
 
           <div>
@@ -219,7 +272,22 @@ export default function CreateReturnPage() {
             </label>
             <select
               value={warehouseId}
-              onChange={(event) => setWarehouseId(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                setWarehouseId(next);
+                const nextId = Number(next);
+                if (nextId > 0 && productId) {
+                  const allowed = new Set(
+                    stockLevels
+                      .filter((level) => level.warehouseId === nextId)
+                      .filter((level) => (enforceStock ? level.quantity > 0 : true))
+                      .map((level) => level.productId),
+                  );
+                  if (allowed.size > 0 && !allowed.has(Number(productId))) {
+                    setProductId("");
+                  }
+                }
+              }}
               disabled={warehousesLoading}
               className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
               required
@@ -227,14 +295,21 @@ export default function CreateReturnPage() {
               <option value="">
                 {warehousesLoading
                   ? "Chargement..."
-                  : "Sélectionner un entrepôt"}
+                  : selectedProductId > 0
+                    ? "Sélectionner un entrepôt (de ce produit)"
+                    : "Sélectionner un entrepôt"}
               </option>
-              {warehouses.map((warehouse) => (
+              {filteredWarehouses.map((warehouse) => (
                 <option key={warehouse.id} value={warehouse.id}>
                   {warehouse.name}
                 </option>
               ))}
             </select>
+            {selectedProductId > 0 && filteredWarehouses.length === 0 && (
+              <p className="mt-2 text-xs text-[#9298b4]">
+                Aucun entrepôt associé à ce produit.
+              </p>
+            )}
           </div>
 
           <div>
@@ -289,9 +364,7 @@ export default function CreateReturnPage() {
             disabled={mutation.isPending}
             className="rounded-xl bg-[#6d5ef0] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {mutation.isPending
-              ? "Enregistrement..."
-              : "Enregistrer le retour"}
+            {mutation.isPending ? "Enregistrement..." : "Enregistrer le retour"}
           </button>
 
           <Link

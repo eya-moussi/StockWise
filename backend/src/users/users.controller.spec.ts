@@ -11,6 +11,7 @@ describe('UsersController', () => {
     findAll: jest.fn().mockResolvedValue([]),
     findOne: jest.fn().mockResolvedValue({}),
     findByEmail: jest.fn().mockResolvedValue({}),
+    create: jest.fn().mockResolvedValue({}),
     update: jest.fn().mockResolvedValue({}),
     updateRole: jest.fn().mockResolvedValue({}),
     remove: jest.fn().mockResolvedValue(undefined),
@@ -39,6 +40,7 @@ describe('UsersController', () => {
   it.each([
     ['findAll'],
     ['findOne'],
+    ['create'],
     ['update'],
     ['updateRole'],
     ['remove'],

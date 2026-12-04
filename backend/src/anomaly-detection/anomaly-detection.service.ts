@@ -60,6 +60,13 @@ export type DetectionOutcome =
 export const AI_PREDICT_TIMEOUT_MS = 3000;
 const DEFAULT_AI_SERVICE_URL = 'http://localhost:8000';
 
+// Business-rule safety net for products with a short history. The AI model
+// needs several prior movements of the same product/warehouse/type to compute a
+// reliable quantity-ratio baseline. Below that threshold it returns a neutral
+// ratio and cannot flag a spike, so we fall back to a simple multiplier rule.
+export const FALLBACK_MIN_HISTORY = 5;
+export const FALLBACK_QUANTITY_MULTIPLIER = 3;
+
 function normalizeAiServiceUrl(value: string | undefined): string {
   const configured = value?.trim();
   return configured || DEFAULT_AI_SERVICE_URL;
@@ -228,6 +235,19 @@ export class AnomalyDetectionService {
     }
 
     if (!prediction.is_anomaly) {
+      const fallbackRatio = this.evaluateQuantityFallback(movement, history);
+      if (fallbackRatio !== null) {
+        // Record the alert through the same path as a model detection: keep the
+        // deployed model version and threshold, and project the observed ratio
+        // onto the model score scale so the alert stays consistent (score above
+        // threshold).
+        return this.recordAlert(movement, {
+          score: prediction.threshold * fallbackRatio,
+          threshold: prediction.threshold,
+          modelVersion: prediction.model_version,
+        });
+      }
+
       return {
         status: 'normal',
         score: prediction.score,
@@ -236,6 +256,17 @@ export class AnomalyDetectionService {
       };
     }
 
+    return this.recordAlert(movement, {
+      score: prediction.score,
+      threshold: prediction.threshold,
+      modelVersion: prediction.model_version,
+    });
+  }
+
+  private async recordAlert(
+    movement: DetectedMovement,
+    prediction: { score: number; threshold: number; modelVersion: string },
+  ): Promise<DetectionOutcome> {
     try {
       await this.prisma.alert.upsert({
         where: { movementId: movement.id },
@@ -243,13 +274,13 @@ export class AnomalyDetectionService {
           movementId: movement.id,
           score: prediction.score,
           threshold: prediction.threshold,
-          modelVersion: prediction.model_version,
+          modelVersion: prediction.modelVersion,
           isAnomaly: true,
         },
         update: {
           score: prediction.score,
           threshold: prediction.threshold,
-          modelVersion: prediction.model_version,
+          modelVersion: prediction.modelVersion,
           isAnomaly: true,
         },
       });
@@ -261,8 +292,44 @@ export class AnomalyDetectionService {
       status: 'alert_recorded',
       score: prediction.score,
       threshold: prediction.threshold,
-      modelVersion: prediction.model_version,
+      modelVersion: prediction.modelVersion,
     };
+  }
+
+  /**
+   * Catch quantity spikes that the AI model cannot score because there is not
+   * enough comparable history yet. Only applies while the same
+   * product/warehouse/type has fewer than FALLBACK_MIN_HISTORY prior movements;
+   * above that the AI score is authoritative.
+   */
+  private evaluateQuantityFallback(
+    movement: DetectedMovement,
+    history: MovementHistoryRecord[],
+  ): number | null {
+    const targetType = normalizeAiMovementType(movement.type);
+    const comparableQuantities = history
+      .filter((item) => normalizeAiMovementType(item.type) === targetType)
+      .map((item) => Math.abs(item.quantity))
+      .filter((quantity) => Number.isFinite(quantity) && quantity > 0);
+
+    if (comparableQuantities.length >= FALLBACK_MIN_HISTORY) {
+      return null;
+    }
+
+    if (comparableQuantities.length === 0) {
+      return null;
+    }
+
+    const maxPriorQuantity = Math.max(...comparableQuantities);
+    const currentQuantity = Math.abs(movement.quantity);
+    if (
+      !Number.isFinite(currentQuantity) ||
+      currentQuantity <= FALLBACK_QUANTITY_MULTIPLIER * maxPriorQuantity
+    ) {
+      return null;
+    }
+
+    return currentQuantity / maxPriorQuantity;
   }
 
   private buildPredictUrl(): string | null {

@@ -8,6 +8,8 @@ import {
   type UserRole,
 } from "@/lib/auth";
 
+const emptySubscribe = () => () => {};
+
 function getAllowedRoles(pathname: string): readonly UserRole[] | null {
   const adminOnly: readonly UserRole[] = ["ADMIN"];
   const managers: readonly UserRole[] = ["ADMIN", "STOCK_MANAGER"];
@@ -16,14 +18,15 @@ function getAllowedRoles(pathname: string): readonly UserRole[] | null {
     pathname === "/audit-logs" ||
     pathname.startsWith("/audit-logs/")
   ) {
-    return adminOnly;
+    return adminOnly; 
   }
 
   const restrictedPaths = [
     "/products/create",
     "/categories/create",
     "/warehouses/create",
-    "/inventory-counts/create",
+    "/inventory-counts",
+    "/alerts",
     "/stock-movements/create",
     "/stock-movements/transfer",
     "/stock-movements/return",
@@ -55,11 +58,23 @@ export default function ProtectedRoute({
     () => null
   );
 
+  const hydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
   const allowedRoles = useMemo(() => getAllowedRoles(pathname), [pathname]);
   const isAuthorized =
-    role !== null && (!allowedRoles || allowedRoles.includes(role));
+    hydrated &&
+    role !== null &&
+    (!allowedRoles || allowedRoles.includes(role));
 
   useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+
     if (!role) {
       router.replace("/login");
       return;
@@ -68,7 +83,7 @@ export default function ProtectedRoute({
     if (allowedRoles && !allowedRoles.includes(role)) {
       router.replace("/dashboard");
     }
-  }, [allowedRoles, role, router]);
+  }, [hydrated, allowedRoles, role, router]);
 
   if (!isAuthorized) {
     return (

@@ -10,6 +10,7 @@ import { ArrowLeft, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { productsService } from "@/services/products";
 import { warehousesService } from "@/services/warehouses";
 import { locationsService } from "@/services/locations";
+import { stockLevelsService } from "@/services/stock-levels";
 import { stockMovementsService } from "@/services/stock-movements";
 
 type MovementDirection = "IN" | "OUT";
@@ -34,6 +35,11 @@ export default function CreateStockMovementPage() {
   const { data: warehouses = [], isLoading: warehousesLoading } = useQuery({
     queryKey: ["warehouses"],
     queryFn: warehousesService.getAll,
+  });
+
+  const { data: stockLevels = [] } = useQuery({
+    queryKey: ["stock-levels"],
+    queryFn: stockLevelsService.getAll,
   });
 
   const selectedWarehouseId = Number(warehouseId);
@@ -69,6 +75,7 @@ export default function CreateStockMovementPage() {
         queryClient.invalidateQueries({ queryKey: ["stock-movements"] }),
         queryClient.invalidateQueries({ queryKey: ["products"] }),
         queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["stock-levels"] }),
       ]);
 
       router.push("/stock-movements");
@@ -115,7 +122,31 @@ export default function CreateStockMovementPage() {
     mutation.mutate();
   }
 
-  const products = productsData?.data ?? [];
+  const selectedProductId = Number(productId);
+  const enforceStock = type === "OUT";
+
+  const warehouseIdsForProduct = new Set(
+    stockLevels
+      .filter((level) => level.productId === selectedProductId)
+      .filter((level) => (enforceStock ? level.quantity > 0 : true))
+      .map((level) => level.warehouseId),
+  );
+  const productIdsForWarehouse = new Set(
+    stockLevels
+      .filter((level) => level.warehouseId === selectedWarehouseId)
+      .filter((level) => (enforceStock ? level.quantity > 0 : true))
+      .map((level) => level.productId),
+  );
+
+  const allProducts = productsData?.data ?? [];
+  const products =
+    selectedWarehouseId > 0 && productIdsForWarehouse.size > 0
+      ? allProducts.filter((product) => productIdsForWarehouse.has(product.id))
+      : allProducts;
+  const filteredWarehouses =
+    selectedProductId > 0 && warehouseIdsForProduct.size > 0
+      ? warehouses.filter((warehouse) => warehouseIdsForProduct.has(warehouse.id))
+      : warehouses;
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -152,7 +183,9 @@ export default function CreateStockMovementPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <button
               type="button"
-              onClick={() => setType("IN")}
+              onClick={() => {
+                setType("IN");
+              }}
               className={`flex items-center gap-3 rounded-xl border p-4 text-left transition ${
                 type === "IN"
                   ? "border-green-300 bg-green-50 ring-1 ring-green-200"
@@ -204,13 +237,33 @@ export default function CreateStockMovementPage() {
             </label>
             <select
               value={productId}
-              onChange={(event) => setProductId(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                setProductId(next);
+                const nextId = Number(next);
+                if (nextId > 0 && warehouseId) {
+                  const allowed = new Set(
+                    stockLevels
+                      .filter((level) => level.productId === nextId)
+                      .filter((level) => (enforceStock ? level.quantity > 0 : true))
+                      .map((level) => level.warehouseId),
+                  );
+                  if (allowed.size > 0 && !allowed.has(Number(warehouseId))) {
+                    setWarehouseId("");
+                    setLocationId("");
+                  }
+                }
+              }}
               disabled={productsLoading}
               className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
               required
             >
               <option value="">
-                {productsLoading ? "Chargement..." : "Sélectionner un produit"}
+                {productsLoading
+                  ? "Chargement..."
+                  : selectedWarehouseId > 0
+                    ? "Sélectionner un produit (de cet entrepôt)"
+                    : "Sélectionner un produit"}
               </option>
               {products.map((product) => (
                 <option key={product.id} value={product.id}>
@@ -218,6 +271,11 @@ export default function CreateStockMovementPage() {
                 </option>
               ))}
             </select>
+            {selectedWarehouseId > 0 && products.length === 0 && (
+              <p className="mt-2 text-xs text-[#9298b4]">
+                Aucun produit associé à cet entrepôt.
+              </p>
+            )}
           </div>
 
           {/* Entrepôt */}
@@ -228,8 +286,21 @@ export default function CreateStockMovementPage() {
             <select
               value={warehouseId}
               onChange={(event) => {
-                setWarehouseId(event.target.value);
+                const next = event.target.value;
+                setWarehouseId(next);
                 setLocationId("");
+                const nextId = Number(next);
+                if (nextId > 0 && productId) {
+                  const allowed = new Set(
+                    stockLevels
+                      .filter((level) => level.warehouseId === nextId)
+                      .filter((level) => (enforceStock ? level.quantity > 0 : true))
+                      .map((level) => level.productId),
+                  );
+                  if (allowed.size > 0 && !allowed.has(Number(productId))) {
+                    setProductId("");
+                  }
+                }
               }}
               disabled={warehousesLoading}
               className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
@@ -238,14 +309,21 @@ export default function CreateStockMovementPage() {
               <option value="">
                 {warehousesLoading
                   ? "Chargement..."
-                  : "Sélectionner un entrepôt"}
+                  : selectedProductId > 0
+                    ? "Sélectionner un entrepôt (de ce produit)"
+                    : "Sélectionner un entrepôt"}
               </option>
-              {warehouses.map((warehouse) => (
+              {filteredWarehouses.map((warehouse) => (
                 <option key={warehouse.id} value={warehouse.id}>
                   {warehouse.name}
                 </option>
               ))}
             </select>
+            {selectedProductId > 0 && filteredWarehouses.length === 0 && (
+              <p className="mt-2 text-xs text-[#9298b4]">
+                Aucun entrepôt associé à ce produit.
+              </p>
+            )}
           </div>
 
           {/* Emplacement */}

@@ -26,6 +26,22 @@ export interface UpdateUserRoleDto {
   roleId: number;
 }
 
+// DTO pour créer un utilisateur (ADMIN uniquement).
+export interface CreateUserDto {
+  fullName: string;
+  email: string;
+  password: string;
+  roleId: number;
+}
+
+// DTO pour modifier un utilisateur (ADMIN uniquement).
+export interface UpdateUserDto {
+  fullName?: string;
+  email?: string;
+  password?: string;
+  roleId?: number;
+}
+
 // Service de gestion des utilisateurs côté frontend.
 export const usersService = {
   // Récupérer la liste complète des utilisateurs (ADMIN uniquement).
@@ -40,9 +56,26 @@ export const usersService = {
     return response.data;
   },
 
+  // Créer un utilisateur (ADMIN uniquement).
+  create: async (data: CreateUserDto): Promise<User> => {
+    const response = await api.post<User>("/users", data);
+    return response.data;
+  },
+
+  // Modifier un utilisateur (ADMIN uniquement).
+  update: async (id: number, data: UpdateUserDto): Promise<User> => {
+    const response = await api.patch<User>(`/users/${id}`, data);
+    return response.data;
+  },
+
   // Changer le rôle d'un utilisateur (ADMIN uniquement).
   updateRole: async (id: number, data: UpdateUserRoleDto): Promise<User> => {
     const response = await api.patch<User>(`/users/${id}/role`, data);
     return response.data;
+  },
+
+  // Supprimer un utilisateur (ADMIN uniquement).
+  remove: async (id: number): Promise<void> => {
+    await api.delete(`/users/${id}`);
   },
 };

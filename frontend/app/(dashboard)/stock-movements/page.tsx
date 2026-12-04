@@ -15,6 +15,7 @@ import {
   Plus,
   Package,
   Truck,
+  SlidersHorizontal,
 } from "lucide-react";
 
 import { stockMovementsService, StockMovement } from "@/services/stock-movements";
@@ -155,6 +156,16 @@ export default function StockMovementsPage() {
     >
       <Truck size={18} />
       Retour
+    </Link>
+</RoleGate>
+
+    <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
+<Link
+      href="/stock-movements/correction"
+      className="inline-flex items-center gap-2 rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-sm font-semibold text-purple-700 transition hover:bg-purple-100"
+    >
+      <SlidersHorizontal size={18} />
+      Correction
     </Link>
 </RoleGate>
   </div>

@@ -4,8 +4,10 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
-import { RoleName } from '@prisma/client';
+import { Prisma, RoleName } from '@prisma/client';
+import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
+import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { UserResponseDto } from './dto/user-response.dto';
@@ -67,7 +69,34 @@ export class UsersService {
     return this.toResponse(user);
   }
 
-  // Met à jour les informations d'un utilisateur (nom, email ou rôle).
+  // Crée un nouvel utilisateur avec le rôle choisi (réservé à ADMIN).
+  async create(dto: CreateUserDto): Promise<UserResponseDto> {
+    const existing = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+    });
+
+    if (existing) {
+      throw new ConflictException('Cet email est déjà utilisé');
+    }
+
+    await this.ensureRoleExists(dto.roleId);
+
+    const passwordHash = await argon2.hash(dto.password);
+
+    const created = await this.prisma.user.create({
+      data: {
+        fullName: dto.fullName,
+        email: dto.email,
+        passwordHash,
+        roleId: dto.roleId,
+      },
+      include: { role: true },
+    });
+
+    return this.toResponse(created);
+  }
+
+  // Met à jour les informations d'un utilisateur (nom, email, rôle ou mot de passe).
   async update(id: number, dto: UpdateUserDto): Promise<UserResponseDto> {
     await this.ensureUserExists(id);
 
@@ -86,9 +115,29 @@ export class UsersService {
       await this.ensureRoleExists(dto.roleId);
     }
 
+    const data: {
+      fullName?: string;
+      email?: string;
+      roleId?: number;
+      passwordHash?: string;
+    } = {};
+
+    if (dto.fullName !== undefined) {
+      data.fullName = dto.fullName;
+    }
+    if (dto.email !== undefined) {
+      data.email = dto.email;
+    }
+    if (dto.roleId !== undefined) {
+      data.roleId = dto.roleId;
+    }
+    if (dto.password) {
+      data.passwordHash = await argon2.hash(dto.password);
+    }
+
     const updated = await this.prisma.user.update({
       where: { id },
-      data: dto,
+      data,
       include: { role: true },
     });
 
@@ -115,7 +164,20 @@ export class UsersService {
   // Supprime un utilisateur.
   async remove(id: number): Promise<void> {
     await this.ensureUserExists(id);
-    await this.prisma.user.delete({ where: { id } });
+
+    try {
+      await this.prisma.user.delete({ where: { id } });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2003'
+      ) {
+        throw new ConflictException(
+          'Impossible de supprimer un utilisateur lié à des mouvements ou à des alertes',
+        );
+      }
+      throw error;
+    }
   }
 
   // Vérifie qu'un utilisateur existe avant toute modification.
