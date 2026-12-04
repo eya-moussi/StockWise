@@ -309,7 +309,10 @@ describe('AnomalyDetectionService', () => {
       jsonResponse(predictionBody({ score: 0.001, is_anomaly: false })),
     );
 
-    const outcome = await service.detectAndRecord(movement);
+    const outcome = await service.detectAndRecord({
+      ...movement,
+      quantity: 100,
+    });
 
     expect(prisma.alert.upsert).not.toHaveBeenCalled();
     expect(outcome).toEqual({
@@ -318,6 +321,82 @@ describe('AnomalyDetectionService', () => {
       threshold: 0.0187,
       modelVersion: 'v3',
     });
+  });
+
+  it('records a fallback alert when history is too short and quantity spikes', async () => {
+    fetchSpy.mockResolvedValue(
+      jsonResponse(predictionBody({ score: 0.001, is_anomaly: false })),
+    );
+
+    const outcome = await service.detectAndRecord(movement);
+
+    const score = 0.0187 * 7.5;
+    expect(prisma.alert.upsert).toHaveBeenCalledWith({
+      where: { movementId: 15 },
+      create: {
+        movementId: 15,
+        score,
+        threshold: 0.0187,
+        modelVersion: 'v3',
+        isAnomaly: true,
+      },
+      update: {
+        score,
+        threshold: 0.0187,
+        modelVersion: 'v3',
+        isAnomaly: true,
+      },
+    });
+    expect(outcome).toEqual({
+      status: 'alert_recorded',
+      score,
+      threshold: 0.0187,
+      modelVersion: 'v3',
+    });
+  });
+
+  it('does not apply the fallback once enough comparable history exists', async () => {
+    prisma.stockMovement.findMany.mockResolvedValueOnce(
+      [10, 10, 10, 10, 10].map((quantity, index) => ({
+        type: 'IN',
+        quantity,
+        productId: 1,
+        warehouseId: 1,
+        createdAt: new Date(`2026-11-2${index}T10:00:00Z`),
+      })),
+    );
+    fetchSpy.mockResolvedValue(
+      jsonResponse(predictionBody({ score: 0.001, is_anomaly: false })),
+    );
+
+    const outcome = await service.detectAndRecord(movement);
+
+    expect(prisma.alert.upsert).not.toHaveBeenCalled();
+    expect(outcome).toEqual(
+      expect.objectContaining({ status: 'normal', modelVersion: 'v3' }),
+    );
+  });
+
+  it('does not apply the fallback without prior history of the same type', async () => {
+    prisma.stockMovement.findMany.mockResolvedValueOnce([
+      {
+        type: 'OUT',
+        quantity: 40,
+        productId: 1,
+        warehouseId: 1,
+        createdAt: new Date('2026-11-24T10:00:00Z'),
+      },
+    ]);
+    fetchSpy.mockResolvedValue(
+      jsonResponse(predictionBody({ score: 0.001, is_anomaly: false })),
+    );
+
+    const outcome = await service.detectAndRecord(movement);
+
+    expect(prisma.alert.upsert).not.toHaveBeenCalled();
+    expect(outcome).toEqual(
+      expect.objectContaining({ status: 'normal', modelVersion: 'v3' }),
+    );
   });
 
   it('reports a skipped request outcome when the AI service is unavailable', async () => {
@@ -372,7 +451,7 @@ describe('AnomalyDetectionService', () => {
                 reject(new Error('aborted while reading body')),
               );
             }),
-        }) as unknown as Response,
+        } as unknown as Response),
     );
 
     const result = service.detectAndRecord(movement);
@@ -634,8 +713,10 @@ describe('AnomalyDetectionService', () => {
         ),
       );
 
-    await service.detectAndRecord(movement);
-    await service.detectAndRecord(movement);
+    const stableMovement = { ...movement, quantity: 100 };
+
+    await service.detectAndRecord(stableMovement);
+    await service.detectAndRecord(stableMovement);
 
     expect(prisma.alert.upsert).toHaveBeenCalledTimes(1);
   });

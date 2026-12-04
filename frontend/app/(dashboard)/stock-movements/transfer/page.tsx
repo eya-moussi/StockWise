@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -9,6 +8,7 @@ import { ArrowLeft, ArrowLeftRight } from "lucide-react";
 
 import { productsService } from "@/services/products";
 import { warehousesService } from "@/services/warehouses";
+import { stockLevelsService } from "@/services/stock-levels";
 import { stockMovementsService } from "@/services/stock-movements";
 
 export default function TransferStockPage() {
@@ -32,6 +32,39 @@ export default function TransferStockPage() {
     queryFn: warehousesService.getAll,
   });
 
+  const { data: stockLevels = [] } = useQuery({
+    queryKey: ["stock-levels"],
+    queryFn: stockLevelsService.getAll,
+  });
+
+  const selectedProductId = Number(productId);
+  const selectedFromWarehouseId = Number(fromWarehouseId);
+
+  // Source side must have stock available; destination can be any other warehouse.
+  const warehouseIdsForProduct = new Set(
+    stockLevels
+      .filter((level) => level.productId === selectedProductId && level.quantity > 0)
+      .map((level) => level.warehouseId),
+  );
+  const productIdsForWarehouse = new Set(
+    stockLevels
+      .filter(
+        (level) =>
+          level.warehouseId === selectedFromWarehouseId && level.quantity > 0,
+      )
+      .map((level) => level.productId),
+  );
+
+  const allProducts = productsData?.data ?? [];
+  const products =
+    selectedFromWarehouseId > 0 && productIdsForWarehouse.size > 0
+      ? allProducts.filter((product) => productIdsForWarehouse.has(product.id))
+      : allProducts;
+  const fromWarehouses =
+    selectedProductId > 0 && warehouseIdsForProduct.size > 0
+      ? warehouses.filter((warehouse) => warehouseIdsForProduct.has(warehouse.id))
+      : warehouses;
+
   const mutation = useMutation({
     mutationFn: () =>
       stockMovementsService.transfer({
@@ -41,21 +74,19 @@ export default function TransferStockPage() {
         quantity: Number(quantity),
         ...(reference.trim() ? { reference: reference.trim() } : {}),
       }),
-
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["stock-movements"] }),
         queryClient.invalidateQueries({ queryKey: ["products"] }),
         queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["stock-levels"] }),
       ]);
-
       router.push("/stock-movements");
     },
-
     onError: (error) => {
       console.error("Erreur transfert :", error);
       setFormError(
-        "Impossible d'effectuer le transfert. Vérifiez le stock disponible, les données et vos droits."
+        "Impossible d'effectuer le transfert. Vérifiez le stock disponible, les données et vos droits.",
       );
     },
   });
@@ -73,7 +104,6 @@ export default function TransferStockPage() {
       setFormError("Veuillez sélectionner le produit et les deux entrepôts.");
       return;
     }
-
     if (
       !Number.isInteger(productNumber) ||
       productNumber < 1 ||
@@ -85,12 +115,12 @@ export default function TransferStockPage() {
       setFormError("Veuillez sélectionner des valeurs valides.");
       return;
     }
-
     if (sourceNumber === destinationNumber) {
-      setFormError("L'entrepôt source et l'entrepôt destination doivent être différents.");
+      setFormError(
+        "L'entrepôt source et l'entrepôt destination doivent être différents.",
+      );
       return;
     }
-
     if (!Number.isInteger(quantityNumber) || quantityNumber <= 0) {
       setFormError("La quantité doit être un entier strictement positif.");
       return;
@@ -98,8 +128,6 @@ export default function TransferStockPage() {
 
     mutation.mutate();
   }
-
-  const products = productsData?.data ?? [];
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -146,13 +174,31 @@ export default function TransferStockPage() {
             </label>
             <select
               value={productId}
-              onChange={(event) => setProductId(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                setProductId(next);
+                const nextId = Number(next);
+                if (nextId > 0 && fromWarehouseId) {
+                  const allowed = new Set(
+                    stockLevels
+                      .filter((level) => level.productId === nextId && level.quantity > 0)
+                      .map((level) => level.warehouseId),
+                  );
+                  if (allowed.size > 0 && !allowed.has(Number(fromWarehouseId))) {
+                    setFromWarehouseId("");
+                  }
+                }
+              }}
               disabled={productsLoading}
               className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
               required
             >
               <option value="">
-                {productsLoading ? "Chargement..." : "Sélectionner un produit"}
+                {productsLoading
+                  ? "Chargement..."
+                  : selectedFromWarehouseId > 0
+                    ? "Sélectionner un produit (disponible à la source)"
+                    : "Sélectionner un produit"}
               </option>
               {products.map((product) => (
                 <option key={product.id} value={product.id}>
@@ -160,6 +206,11 @@ export default function TransferStockPage() {
                 </option>
               ))}
             </select>
+            {selectedFromWarehouseId > 0 && products.length === 0 && (
+              <p className="mt-2 text-xs text-[#9298b4]">
+                Aucun produit en stock dans cet entrepôt source.
+              </p>
+            )}
           </div>
 
           <div>
@@ -168,20 +219,46 @@ export default function TransferStockPage() {
             </label>
             <select
               value={fromWarehouseId}
-              onChange={(event) => setFromWarehouseId(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                setFromWarehouseId(next);
+                if (next === toWarehouseId) {
+                  setToWarehouseId("");
+                }
+                const nextId = Number(next);
+                if (nextId > 0 && productId) {
+                  const allowed = new Set(
+                    stockLevels
+                      .filter((level) => level.warehouseId === nextId && level.quantity > 0)
+                      .map((level) => level.productId),
+                  );
+                  if (allowed.size > 0 && !allowed.has(Number(productId))) {
+                    setProductId("");
+                  }
+                }
+              }}
               disabled={warehousesLoading}
               className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
               required
             >
               <option value="">
-                {warehousesLoading ? "Chargement..." : "Choisir la source"}
+                {warehousesLoading
+                  ? "Chargement..."
+                  : selectedProductId > 0
+                    ? "Choisir la source (ayant ce produit)"
+                    : "Choisir la source"}
               </option>
-              {warehouses.map((warehouse) => (
+              {fromWarehouses.map((warehouse) => (
                 <option key={warehouse.id} value={warehouse.id}>
                   {warehouse.name}
                 </option>
               ))}
             </select>
+            {selectedProductId > 0 && fromWarehouses.length === 0 && (
+              <p className="mt-2 text-xs text-[#9298b4]">
+                Aucun entrepôt ne dispose de ce produit en stock.
+              </p>
+            )}
           </div>
 
           <div>

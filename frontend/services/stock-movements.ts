@@ -61,6 +61,14 @@ export interface CreateReturnDto {
   reference?: string;
 }
 
+export interface CreateCorrectionDto {
+  productId: number;
+  warehouseId: number;
+  quantity: number;
+  reference?: string;
+  reason?: string;
+}
+
 export interface CreateTransferDto {
   productId: number;
   fromWarehouseId: number;
@@ -121,6 +129,15 @@ export const stockMovementsService = {
     return response.data;
   },
 
+  createCorrection: async (
+    data: CreateCorrectionDto
+  ): Promise<StockMovementBase> => {
+    const response = await api.post<StockMovementBase>(
+      "/stock-movements/correction",
+      data
+    );
+    return response.data;
+  },
 
   transfer: async (
     data: CreateTransferDto

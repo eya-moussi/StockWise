@@ -66,13 +66,13 @@ const navigation: {
     label: "Inventaires",
     href: "/inventory-counts",
     icon: ClipboardList,
-    roles: ["ADMIN", "STOCK_MANAGER", "VIEWER"],
+    roles: ["ADMIN", "STOCK_MANAGER"],
   },
   {
     label: "Alertes d'anomalies",
     href: "/alerts",
     icon: ShieldAlert,
-    roles: ["ADMIN", "STOCK_MANAGER", "VIEWER"],
+    roles: ["ADMIN", "STOCK_MANAGER"],
   },
   {
     label: "Utilisateurs",
@@ -97,10 +97,12 @@ export default function Sidebar() {
     getServerUserRoleSnapshot
   );
 
+  const canViewAlerts = role === "ADMIN" || role === "STOCK_MANAGER";
+
   const { data: toVerifyAlerts = [] } = useQuery({
     queryKey: ["alerts", "to-verify-count"],
     queryFn: () => alertsService.getAll({ status: "TO_VERIFY" }),
-    enabled: role !== null,
+    enabled: canViewAlerts,
     refetchInterval: 30000,
   });
   const toVerifyCount = toVerifyAlerts.length;

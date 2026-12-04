@@ -65,10 +65,12 @@ export default function Header() {
     getServerUserRoleSnapshot
   );
 
+  const canViewAlerts = role === "ADMIN" || role === "STOCK_MANAGER";
+
   const { data: toVerifyAlerts = [] } = useQuery({
     queryKey: ["alerts", "to-verify-count"],
     queryFn: () => alertsService.getAll({ status: "TO_VERIFY" }),
-    enabled: role !== null,
+    enabled: canViewAlerts,
     refetchInterval: 30000,
   });
   const toVerifyCount = toVerifyAlerts.length;
@@ -105,28 +107,30 @@ export default function Header() {
       <div className="flex items-center gap-5">
 
         {/* Notifications */}
-        <button
-          type="button"
-          aria-label={
-            toVerifyCount > 0
-              ? `${toVerifyCount} alerte(s) à vérifier`
-              : "Notifications"
-          }
-          title={
-            toVerifyCount > 0
-              ? `${toVerifyCount} alerte(s) à vérifier`
-              : "Aucune alerte à vérifier"
-          }
-          onClick={() => router.push("/alerts")}
-          className="relative rounded-xl p-2 text-[#6b7194] transition-colors hover:bg-[#f3f4fb] hover:text-[#6d5ef0]"
-        >
-          <Bell size={21} />
-          {toVerifyCount > 0 ? (
-            <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold leading-5 text-white">
-              {toVerifyCount > 99 ? "99+" : toVerifyCount}
-            </span>
-          ) : null}
-        </button>
+        {canViewAlerts ? (
+          <button
+            type="button"
+            aria-label={
+              toVerifyCount > 0
+                ? `${toVerifyCount} alerte(s) à vérifier`
+                : "Notifications"
+            }
+            title={
+              toVerifyCount > 0
+                ? `${toVerifyCount} alerte(s) à vérifier`
+                : "Aucune alerte à vérifier"
+            }
+            onClick={() => router.push("/alerts")}
+            className="relative rounded-xl p-2 text-[#6b7194] transition-colors hover:bg-[#f3f4fb] hover:text-[#6d5ef0]"
+          >
+            <Bell size={21} />
+            {toVerifyCount > 0 ? (
+              <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold leading-5 text-white">
+                {toVerifyCount > 99 ? "99+" : toVerifyCount}
+              </span>
+            ) : null}
+          </button>
+        ) : null}
 
         {/* Profil et déconnexion */}
         <div className="flex items-center gap-3">

@@ -55,6 +55,14 @@ export function getUserRole(): UserRole | null {
   return null;
 }
 
+// Récupérer l'identifiant de l'utilisateur connecté
+export function getUserId(): number | null {
+  const payload = getTokenPayload();
+  const id = Number(payload?.sub);
+
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
 // S'abonner aux changements d'authentification
 export function subscribeToAuthChanges(callback: () => void) {
   if (typeof window === "undefined") {

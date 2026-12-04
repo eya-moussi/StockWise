@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Post,
   Patch,
   Delete,
   Param,
@@ -20,6 +21,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guards';
 import { Roles } from '../auth/decorators/roles.decorators';
 import { UsersService } from './users.service';
+import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { RoleName } from '@prisma/client';
@@ -57,6 +59,15 @@ export class UsersController {
   @UseGuards(JwtAuthGuard)
   findMe(@Request() req: AuthenticatedRequest) {
     return this.usersService.findByEmail(req.user.email);
+  }
+
+  // Création d'un utilisateur : réservée à l'administrateur.
+  @Post()
+  @ApiOperation({ summary: 'Créer un utilisateur (ADMIN)' })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  create(@Body() dto: CreateUserDto) {
+    return this.usersService.create(dto);
   }
 
   // Détail d'un utilisateur : réservé à l'administrateur.
