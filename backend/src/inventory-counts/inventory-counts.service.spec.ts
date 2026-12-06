@@ -79,7 +79,9 @@ function createPrismaMock() {
 describe('InventoryCountsService', () => {
   let service: InventoryCountsService;
   let prisma: ReturnType<typeof createPrismaMock>;
-  let anomalyDetection: jest.Mocked<Pick<AnomalyDetectionService, 'detectAndRecord'>>;
+  let anomalyDetection: jest.Mocked<
+    Pick<AnomalyDetectionService, 'detectAndRecord'>
+  >;
 
   beforeEach(async () => {
     prisma = createPrismaMock();
@@ -492,6 +494,7 @@ describe('InventoryCountsService', () => {
       expect(prisma.transaction.stockMovement.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           type: 'CORRECTION',
+          direction: 'IN',
           quantity: 3,
           productId: 1,
           warehouseId: 2,
@@ -531,7 +534,8 @@ describe('InventoryCountsService', () => {
       expect(prisma.transaction.stockMovement.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           type: 'CORRECTION',
-          quantity: -3,
+          direction: 'OUT',
+          quantity: 3,
           productId: 1,
           warehouseId: 2,
           createdById: 23,
@@ -563,7 +567,10 @@ describe('InventoryCountsService', () => {
       });
       expect(prisma.transaction.stockLevel.upsert).not.toHaveBeenCalled();
       expect(prisma.transaction.stockMovement.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ quantity: -2 }),
+        data: expect.objectContaining({
+          direction: 'OUT',
+          quantity: 2,
+        }),
       });
     });
 

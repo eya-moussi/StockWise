@@ -3,6 +3,8 @@ import {
   Post,
   Get,
   Body,
+  Param,
+  ParseIntPipe,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -33,12 +35,7 @@ type AuthenticatedRequest = {
 @ApiBearerAuth('access-token')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class StockMovementsController {
-
-  constructor(
-    private readonly stockMovementsService: StockMovementsService,
-  ) {}
-
-
+  constructor(private readonly stockMovementsService: StockMovementsService) {}
 
   @Post()
   @Roles('ADMIN', 'STOCK_MANAGER')
@@ -46,52 +43,46 @@ export class StockMovementsController {
     @Body() createStockMovementDto: CreateStockMovementDto,
     @Req() request: AuthenticatedRequest,
   ) {
-
     return this.stockMovementsService.create(
       createStockMovementDto,
       Number(request.user.userId),
     );
-
   }
   @Post('in')
-@Roles('ADMIN', 'STOCK_MANAGER')
-createIn(
-  @Body() dto: CreateStockMovementInputDto,
-  @Req() request: AuthenticatedRequest,
-) {
+  @Roles('ADMIN', 'STOCK_MANAGER')
+  createIn(
+    @Body() dto: CreateStockMovementInputDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.stockMovementsService.create(
+      {
+        ...dto,
+        type: StockMovementType.IN,
+      },
+      Number(request.user.userId),
+    );
+  }
 
-  return this.stockMovementsService.create({
-    ...dto,
-    type: StockMovementType.IN,
-  }, Number(request.user.userId));
-
-}
-
-
-
-@Post('out')
-@Roles('ADMIN', 'STOCK_MANAGER')
-createOut(
-  @Body() dto: CreateStockMovementInputDto,
-  @Req() request: AuthenticatedRequest,
-) {
-
-  return this.stockMovementsService.create({
-    ...dto,
-    type: StockMovementType.OUT,
-  }, Number(request.user.userId));
-
-}
-
-
+  @Post('out')
+  @Roles('ADMIN', 'STOCK_MANAGER')
+  createOut(
+    @Body() dto: CreateStockMovementInputDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.stockMovementsService.create(
+      {
+        ...dto,
+        type: StockMovementType.OUT,
+      },
+      Number(request.user.userId),
+    );
+  }
 
   @Get()
-@Roles('ADMIN', 'STOCK_MANAGER', 'VIEWER')
-findAll(
-  @Query() query: QueryStockMovementDto,
-) {
-  return this.stockMovementsService.findAll(query);
-}
+  @Roles('ADMIN', 'STOCK_MANAGER', 'VIEWER')
+  findAll(@Query() query: QueryStockMovementDto) {
+    return this.stockMovementsService.findAll(query);
+  }
 
   @Get('dashboard')
   @Roles('ADMIN', 'STOCK_MANAGER', 'VIEWER')
@@ -99,42 +90,45 @@ findAll(
     return this.stockMovementsService.findDashboardMovements();
   }
 
-@Post('transfer')
-@Roles('ADMIN', 'STOCK_MANAGER')
-transfer(
-  @Body() dto: CreateTransferDto,
-  @Req() request: AuthenticatedRequest,
-) {
-  return this.stockMovementsService.transfer(
-    dto,
-    Number(request.user.userId),
-  );
-}
+  @Get(':id')
+  @Roles('ADMIN', 'STOCK_MANAGER', 'VIEWER')
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.stockMovementsService.findOne(id);
+  }
 
-@Post('correction')
-@Roles('ADMIN', 'STOCK_MANAGER')
-createCorrection(
-  @Body() dto: CreateCorrectionDto,
-  @Req() request: AuthenticatedRequest,
-) {
-  return this.stockMovementsService.createCorrection(
-    dto,
-    Number(request.user.userId),
-  );
-}
+  @Post('transfer')
+  @Roles('ADMIN', 'STOCK_MANAGER')
+  transfer(
+    @Body() dto: CreateTransferDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.stockMovementsService.transfer(
+      dto,
+      Number(request.user.userId),
+    );
+  }
 
-@Post('return')
-@Roles('ADMIN', 'STOCK_MANAGER')
-createReturn(
-  @Body() dto: CreateReturnDto,
-  @Req() request: AuthenticatedRequest,
-) {
+  @Post('correction')
+  @Roles('ADMIN', 'STOCK_MANAGER')
+  createCorrection(
+    @Body() dto: CreateCorrectionDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.stockMovementsService.createCorrection(
+      dto,
+      Number(request.user.userId),
+    );
+  }
 
-  return this.stockMovementsService.createReturn(
-    dto,
-    Number(request.user.userId),
-  );
-
-}
-
+  @Post('return')
+  @Roles('ADMIN', 'STOCK_MANAGER')
+  createReturn(
+    @Body() dto: CreateReturnDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.stockMovementsService.createReturn(
+      dto,
+      Number(request.user.userId),
+    );
+  }
 }

@@ -78,8 +78,10 @@ model Location {
 model StockMovement {
   id                Int               @id @default(autoincrement())
   type              StockMovementType
+  direction         MovementDirection
   quantity          Int
-  reference         String?
+  reference         String            @unique
+  externalReference String?
   productId         Int
   warehouseId       Int
   locationId        Int?
@@ -96,6 +98,15 @@ model StockMovement {
   alerts            Alert[]
 
   @@index([createdById])
+}
+
+model DocumentSequence {
+  id        Int    @id @default(autoincrement())
+  docType   String
+  year      Int
+  lastValue Int    @default(0)
+
+  @@unique([docType, year])
 }
 
 model StockLevel {
@@ -187,4 +198,9 @@ enum StockMovementType {
   RETURN_CLIENT
   RETURN_SUPPLIER
   CORRECTION
+}
+
+enum MovementDirection {
+  IN
+  OUT
 }

@@ -2,6 +2,7 @@ import type { Server } from 'http';
 import { INestApplication } from '@nestjs/common';
 import {
   AlertStatus,
+  MovementDirection as PrismaMovementDirection,
   StockMovementType as PrismaStockMovementType,
 } from '@prisma/client';
 import { Test } from '@nestjs/testing';
@@ -109,6 +110,7 @@ describe('RBAC permissions (e2e)', () => {
     const movement = await prisma.stockMovement.create({
       data: {
         type: PrismaStockMovementType.IN,
+        direction: PrismaMovementDirection.IN,
         quantity: 1,
         productId,
         warehouseId,
@@ -279,65 +281,66 @@ describe('RBAC permissions (e2e)', () => {
       const writeAttempts = [
         {
           path: '/api/v1/stock-movements',
-          reference: `${fixtures.suffix}-viewer-create`,
+          externalReference: `${fixtures.suffix}-viewer-create`,
           body: {
             type: 'IN',
             quantity: 1,
             productId,
             warehouseId,
-            reference: `${fixtures.suffix}-viewer-create`,
+            externalReference: `${fixtures.suffix}-viewer-create`,
           },
         },
         {
           path: '/api/v1/stock-movements/in',
-          reference: `${fixtures.suffix}-viewer-in`,
+          externalReference: `${fixtures.suffix}-viewer-in`,
           body: {
             quantity: 1,
             productId,
             warehouseId,
-            reference: `${fixtures.suffix}-viewer-in`,
+            externalReference: `${fixtures.suffix}-viewer-in`,
           },
         },
         {
           path: '/api/v1/stock-movements/out',
-          reference: `${fixtures.suffix}-viewer-out`,
+          externalReference: `${fixtures.suffix}-viewer-out`,
           body: {
             quantity: 1,
             productId,
             warehouseId,
-            reference: `${fixtures.suffix}-viewer-out`,
+            externalReference: `${fixtures.suffix}-viewer-out`,
           },
         },
         {
           path: '/api/v1/stock-movements/transfer',
-          reference: `${fixtures.suffix}-viewer-transfer`,
+          externalReference: `${fixtures.suffix}-viewer-transfer`,
           body: {
             quantity: 1,
             productId,
             fromWarehouseId: warehouseId,
             toWarehouseId: secondWarehouseId,
-            reference: `${fixtures.suffix}-viewer-transfer`,
+            externalReference: `${fixtures.suffix}-viewer-transfer`,
           },
         },
         {
           path: '/api/v1/stock-movements/correction',
-          reference: `${fixtures.suffix}-viewer-correction`,
+          externalReference: `${fixtures.suffix}-viewer-correction`,
           body: {
-            quantity: -1,
+            quantity: 1,
+            direction: 'OUT',
             productId,
             warehouseId,
-            reference: `${fixtures.suffix}-viewer-correction`,
+            externalReference: `${fixtures.suffix}-viewer-correction`,
           },
         },
         {
           path: '/api/v1/stock-movements/return',
-          reference: `${fixtures.suffix}-viewer-return`,
+          externalReference: `${fixtures.suffix}-viewer-return`,
           body: {
             type: 'RETURN_CLIENT',
             quantity: 1,
             productId,
             warehouseId,
-            reference: `${fixtures.suffix}-viewer-return`,
+            externalReference: `${fixtures.suffix}-viewer-return`,
           },
         },
       ];
@@ -352,7 +355,7 @@ describe('RBAC permissions (e2e)', () => {
         expectForbidden(response);
         expect(
           await prisma.stockMovement.count({
-            where: { reference: attempt.reference },
+            where: { externalReference: attempt.externalReference },
           }),
         ).toBe(0);
       }

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -56,7 +57,10 @@ export class AlertsService {
   }
 
   async review(id: number, dto: ReviewAlertDto, processedById: number) {
-    const alert = await this.prisma.alert.findUnique({ where: { id } });
+    const alert = await this.prisma.alert.findUnique({
+      where: { id },
+      include: { movement: { select: { createdById: true } } },
+    });
 
     if (!alert) {
       throw new NotFoundException('Alert not found');
@@ -64,6 +68,12 @@ export class AlertsService {
 
     if (alert.status !== AlertStatus.TO_VERIFY) {
       throw new BadRequestException('Alert has already been reviewed');
+    }
+
+    if (alert.movement.createdById === processedById) {
+      throw new ForbiddenException(
+        'You cannot review an alert for a stock movement you created',
+      );
     }
 
     return this.prisma.alert.update({

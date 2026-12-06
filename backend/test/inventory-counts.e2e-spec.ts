@@ -146,7 +146,7 @@ describe('Inventory counts lifecycle (e2e)', () => {
     return prisma.stockMovement.findMany({
       where: {
         type: PrismaStockMovementType.CORRECTION,
-        reference: `Inventory count #${countId}`,
+        externalReference: `Inventaire #${countId}`,
       },
       orderBy: { id: 'asc' },
     });
@@ -304,25 +304,38 @@ describe('Inventory counts lifecycle (e2e)', () => {
     const corrections = await correctionsForCount(count.id);
     expect(corrections).toHaveLength(3);
 
-    const expectedQuantity = new Map<number, number>(
-      productIds.map((productId, index) => [
-        productId,
-        expectedStock[index] - [10, 10, 0][index],
-      ]),
+    const expectedCorrections = new Map<
+      number,
+      { quantity: number; direction: 'IN' | 'OUT' }
+    >(
+      productIds.map((productId, index) => {
+        const delta = expectedStock[index] - [10, 10, 0][index];
+        return [
+          productId,
+          {
+            quantity: Math.abs(delta),
+            direction: delta > 0 ? 'IN' : 'OUT',
+          },
+        ];
+      }),
     );
 
     const correctionsByProduct = new Map(
       corrections.map((movement) => [movement.productId, movement]),
     );
     for (const productId of productIds) {
-      expect(correctionsByProduct.get(productId)).toMatchObject({
+      const expected = expectedCorrections.get(productId);
+      const movement = correctionsByProduct.get(productId);
+      expect(movement).toMatchObject({
         type: PrismaStockMovementType.CORRECTION,
-        quantity: expectedQuantity.get(productId),
+        direction: expected?.direction,
+        quantity: expected?.quantity,
         productId,
         warehouseId,
-        reference: `Inventory count #${count.id}`,
+        externalReference: `Inventaire #${count.id}`,
         reason: justificationByProduct.get(productId),
       });
+      expect(movement?.reference).toMatch(/^COR-/);
     }
   });
 
@@ -385,12 +398,14 @@ describe('Inventory counts lifecycle (e2e)', () => {
     const corrections = await correctionsForCount(count.id);
     expect(corrections).toHaveLength(1);
     expect(corrections[0]).toMatchObject({
+      direction: 'IN',
       quantity: 3,
       productId: productIds[0],
       warehouseId,
-      reference: `Inventory count #${count.id}`,
+      externalReference: `Inventaire #${count.id}`,
       reason: 'cycle count adjustment',
     });
+    expect(corrections[0].reference).toMatch(/^COR-/);
 
     await validateRequest(count.id).expect(400);
   });

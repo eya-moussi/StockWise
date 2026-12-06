@@ -5,7 +5,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Warehouse as WarehouseIcon } from "lucide-react";
+import {
+  ArrowLeft,
+  Plus,
+  Trash2,
+  Warehouse as WarehouseIcon,
+} from "lucide-react";
 
 import {
   warehousesService,
@@ -24,12 +29,40 @@ export default function CreateWarehousePage() {
   const router = useRouter();
   const queryClient = useQueryClient();
 
+  type LocationRow = {
+    code: string;
+    name: string;
+    description: string;
+  };
+
   const [name, setName] = useState("");
   const [type, setType] = useState<WarehouseType>("PRINCIPAL");
   const [description, setDescription] = useState("");
+  const [locations, setLocations] = useState<LocationRow[]>([]);
 
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  function addLocationRow() {
+    setLocations((prev) => [
+      ...prev,
+      { code: "", name: "", description: "" },
+    ]);
+  }
+
+  function updateLocationRow(index: number, patch: Partial<LocationRow>) {
+    setLocations((prev) =>
+      prev.map((row, rowIndex) =>
+        rowIndex === index ? { ...row, ...patch } : row
+      )
+    );
+  }
+
+  function removeLocationRow(index: number) {
+    setLocations((prev) =>
+      prev.filter((_, rowIndex) => rowIndex !== index)
+    );
+  }
 
   async function handleSubmit(
     event: React.FormEvent<HTMLFormElement>
@@ -41,6 +74,28 @@ export default function CreateWarehousePage() {
       return;
     }
 
+    const preparedLocations = locations
+      .map((row) => ({
+        code: row.code.trim(),
+        name: row.name.trim(),
+        description: row.description.trim(),
+      }))
+      .filter((row) => row.code || row.name || row.description);
+
+    if (preparedLocations.some((row) => !row.code || !row.name)) {
+      setFormError("Chaque emplacement doit avoir un code et un nom.");
+      return;
+    }
+
+    const locationCodes = preparedLocations.map((row) =>
+      row.code.toLowerCase()
+    );
+
+    if (new Set(locationCodes).size !== locationCodes.length) {
+      setFormError("Deux emplacements ne peuvent pas avoir le même code.");
+      return;
+    }
+
     try {
       setSaving(true);
       setFormError("");
@@ -49,6 +104,17 @@ export default function CreateWarehousePage() {
         name: name.trim(),
         type,
         description: description.trim() || undefined,
+        ...(preparedLocations.length
+          ? {
+              locations: preparedLocations.map((row) => ({
+                code: row.code,
+                name: row.name,
+                ...(row.description
+                  ? { description: row.description }
+                  : {}),
+              })),
+            }
+          : {}),
       });
 
       await queryClient.invalidateQueries({
@@ -125,6 +191,7 @@ export default function CreateWarehousePage() {
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder="Exemple : Entrepôt central"
+              maxLength={100}
               required
               className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]"
             />
@@ -173,9 +240,88 @@ export default function CreateWarehousePage() {
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder="Décrivez brièvement cet entrepôt..."
+              maxLength={500}
               rows={4}
               className="w-full resize-y rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]"
             />
+          </div>
+
+          {/* Emplacements */}
+          <div className="border-t border-[#e9ebf5] pt-6">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-[#0f1535]">
+                  Emplacements
+                </h2>
+                <p className="mt-1 text-sm text-[#6b7194]">
+                  Ajoutez dès maintenant les emplacements de stockage
+                  (facultatif).
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={addLocationRow}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#d9dcef] px-3 py-2 text-sm font-medium text-[#6d5ef0] transition hover:bg-[#f3f4fb]"
+              >
+                <Plus size={16} />
+                Ajouter un emplacement
+              </button>
+            </div>
+
+            {locations.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-[#d9dcef] bg-[#fafaff] p-4 text-sm text-[#9298b4]">
+                Aucun emplacement pour le moment. Vous pourrez aussi en
+                ajouter plus tard depuis la page de l&apos;entrepôt.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {locations.map((row, index) => (
+                  <div
+                    key={index}
+                    className="grid gap-3 rounded-xl border border-[#e9ebf5] bg-[#fafaff] p-3 sm:grid-cols-[1fr_1.4fr_1.6fr_auto]"
+                  >
+                    <input
+                      value={row.code}
+                      onChange={(event) =>
+                        updateLocationRow(index, { code: event.target.value })
+                      }
+                      placeholder="Code *"
+                      maxLength={30}
+                      className="rounded-lg border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                    />
+                    <input
+                      value={row.name}
+                      onChange={(event) =>
+                        updateLocationRow(index, { name: event.target.value })
+                      }
+                      placeholder="Nom *"
+                      maxLength={100}
+                      className="rounded-lg border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                    />
+                    <input
+                      value={row.description}
+                      onChange={(event) =>
+                        updateLocationRow(index, {
+                          description: event.target.value,
+                        })
+                      }
+                      placeholder="Description (facultatif)"
+                      maxLength={500}
+                      className="rounded-lg border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeLocationRow(index)}
+                      title="Retirer cet emplacement"
+                      className="inline-flex items-center justify-center rounded-lg p-2 text-red-500 transition hover:bg-red-50"
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

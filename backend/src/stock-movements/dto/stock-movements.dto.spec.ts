@@ -1,7 +1,10 @@
 import { ValidationPipe } from '@nestjs/common';
 import { CreateCorrectionDto } from './create-correction.dto';
 import { CreateReturnDto } from './create-return.dto';
-import { CreateStockMovementDto, CreateStockMovementInputDto } from './create-stock-movement.dto';
+import {
+  CreateStockMovementDto,
+  CreateStockMovementInputDto,
+} from './create-stock-movement.dto';
 import { CreateTransferDto } from './create-transfer.dto';
 
 describe('Stock movement DTOs', () => {
@@ -25,31 +28,32 @@ describe('Stock movement DTOs', () => {
     quantity: 3,
   };
 
-  it.each(['IN', 'OUT'])(
-    'accepts generic %s movements',
-    async (type) => {
-      await expect(
-        validateBody(CreateStockMovementDto, { ...genericBody, type }),
-      ).resolves.toMatchObject({ type });
-    },
-  );
+  it.each(['IN', 'OUT'])('accepts generic %s movements', async (type) => {
+    await expect(
+      validateBody(CreateStockMovementDto, { ...genericBody, type }),
+    ).resolves.toMatchObject({ type });
+  });
 
-  it.each([undefined, 'TRANSFER', 'CORRECTION', 'RETURN_CLIENT', 'RETURN_SUPPLIER'])(
-    'rejects generic movement type %s',
-    async (type) => {
-      const body = { ...genericBody, ...(type === undefined ? {} : { type }) };
-      await expect(
-        validateBody(CreateStockMovementDto, body),
-      ).rejects.toThrow();
-    },
-  );
+  it.each([
+    undefined,
+    'TRANSFER',
+    'CORRECTION',
+    'RETURN_CLIENT',
+    'RETURN_SUPPLIER',
+  ])('rejects generic movement type %s', async (type) => {
+    const body = { ...genericBody, ...(type === undefined ? {} : { type }) };
+    await expect(validateBody(CreateStockMovementDto, body)).rejects.toThrow();
+  });
 
   it('accepts dedicated IN/OUT payloads without a type and rejects an extra type', async () => {
     await expect(
       validateBody(CreateStockMovementInputDto, genericBody),
     ).resolves.toMatchObject(genericBody);
     await expect(
-      validateBody(CreateStockMovementInputDto, { ...genericBody, type: 'OUT' }),
+      validateBody(CreateStockMovementInputDto, {
+        ...genericBody,
+        type: 'OUT',
+      }),
     ).rejects.toThrow();
   });
 
@@ -71,19 +75,47 @@ describe('Stock movement DTOs', () => {
     ).rejects.toThrow();
   });
 
-  it.each([-3, 5])('accepts signed correction delta %s', async (quantity) => {
+  it.each([
+    ['IN', 5],
+    ['OUT', 3],
+  ] as const)(
+    'accepts an %s correction with a positive quantity %s',
+    async (direction, quantity) => {
+      await expect(
+        validateBody(CreateCorrectionDto, {
+          ...genericBody,
+          quantity,
+          direction,
+          externalReference: 'BL-001',
+          reason: 'Count discrepancy',
+        }),
+      ).resolves.toMatchObject({ quantity, direction });
+    },
+  );
+
+  it.each([0, -3, 1.5])('rejects correction quantity %s', async (quantity) => {
     await expect(
       validateBody(CreateCorrectionDto, {
         ...genericBody,
         quantity,
-        reason: 'Count discrepancy',
+        direction: 'IN',
       }),
-    ).resolves.toMatchObject({ quantity });
+    ).rejects.toThrow();
   });
 
-  it.each([0, 1.5])('rejects correction delta %s', async (quantity) => {
+  it('requires a correction direction', async () => {
     await expect(
-      validateBody(CreateCorrectionDto, { ...genericBody, quantity }),
+      validateBody(CreateCorrectionDto, { ...genericBody, quantity: 3 }),
+    ).rejects.toThrow();
+  });
+
+  it('rejects an invalid correction direction', async () => {
+    await expect(
+      validateBody(CreateCorrectionDto, {
+        ...genericBody,
+        quantity: 3,
+        direction: 'SIDEWAYS',
+      }),
     ).rejects.toThrow();
   });
 

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import {
@@ -17,9 +17,23 @@ import {
   Category,
 } from "@/services/categories";
 import RoleGate from "@/components/RoleGate";
+import Pagination from "@/components/Pagination";
+import {
+  getServerUserRoleSnapshot,
+  getUserRoleSnapshot,
+  subscribeToAuthChanges,
+} from "@/lib/auth";
+
+const PAGE_SIZE = 10;
 
 export default function CategoriesPage() {
   const queryClient = useQueryClient();
+  const role = useSyncExternalStore(
+    subscribeToAuthChanges,
+    getUserRoleSnapshot,
+    getServerUserRoleSnapshot,
+  );
+  const showActions = role === "ADMIN" || role === "STOCK_MANAGER";
 
   const [editingCategory, setEditingCategory] =
     useState<Category | null>(null);
@@ -28,6 +42,7 @@ export default function CategoriesPage() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [formError, setFormError] = useState("");
   const [pageError, setPageError] = useState("");
+  const [page, setPage] = useState(1);
 
   const {
     data: categories = [],
@@ -37,6 +52,13 @@ export default function CategoriesPage() {
     queryKey: ["categories"],
     queryFn: categoriesService.getAll,
   });
+
+  const totalPages = Math.max(1, Math.ceil(categories.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginatedCategories = categories.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
 
   function openEdit(category: Category) {
     setEditingCategory(category);
@@ -272,12 +294,14 @@ export default function CategoriesPage() {
                 <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
                   <th className="px-6 py-4">ID</th>
                   <th className="px-6 py-4">Nom de la catégorie</th>
-                  <th className="px-6 py-4 text-right">Actions</th>
+                  {showActions ? (
+                    <th className="px-6 py-4 text-right">Actions</th>
+                  ) : null}
                 </tr>
               </thead>
 
               <tbody>
-                {categories.map((category) => (
+                {paginatedCategories.map((category) => (
                   <tr
                     key={category.id}
                     className="border-b border-[#f0f1f8] last:border-0 hover:bg-[#fafaff]"
@@ -290,32 +314,34 @@ export default function CategoriesPage() {
                       {category.name}
                     </td>
 
-                    <td className="px-6 py-4">
-                      <div className="flex justify-end gap-2">
-                        <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
-                          <button
-                            type="button"
-                            onClick={() => openEdit(category)}
-                            title="Modifier"
-                            className="rounded-lg p-2 text-[#6d5ef0] transition hover:bg-[#f0efff]"
-                          >
-                            <Pencil size={17} />
-                          </button>
-                        </RoleGate>
+                    {showActions ? (
+                      <td className="px-6 py-4">
+                        <div className="flex justify-end gap-2">
+                          <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
+                            <button
+                              type="button"
+                              onClick={() => openEdit(category)}
+                              title="Modifier"
+                              className="rounded-lg p-2 text-[#6d5ef0] transition hover:bg-[#f0efff]"
+                            >
+                              <Pencil size={17} />
+                            </button>
+                          </RoleGate>
 
-                        <RoleGate allowedRoles={["ADMIN"]}>
-                          <button
-                            type="button"
-                            disabled={deletingId === category.id}
-                            onClick={() => handleDelete(category)}
-                            title="Supprimer"
-                            className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 disabled:opacity-40"
-                          >
-                            <Trash2 size={17} />
-                          </button>
-                        </RoleGate>
-                      </div>
-                    </td>
+                          <RoleGate allowedRoles={["ADMIN"]}>
+                            <button
+                              type="button"
+                              disabled={deletingId === category.id}
+                              onClick={() => handleDelete(category)}
+                              title="Supprimer"
+                              className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 disabled:opacity-40"
+                            >
+                              <Trash2 size={17} />
+                            </button>
+                          </RoleGate>
+                        </div>
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>
@@ -323,6 +349,14 @@ export default function CategoriesPage() {
           </div>
         )}
       </div>
+
+      <Pagination
+        page={currentPage}
+        totalPages={totalPages}
+        totalItems={categories.length}
+        itemLabel="catégorie(s)"
+        onPageChange={setPage}
+      />
     </div>
   );
 }

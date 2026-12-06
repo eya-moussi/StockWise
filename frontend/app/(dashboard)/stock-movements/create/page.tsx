@@ -24,7 +24,6 @@ export default function CreateStockMovementPage() {
   const [warehouseId, setWarehouseId] = useState("");
   const [locationId, setLocationId] = useState("");
   const [quantity, setQuantity] = useState("1");
-  const [reference, setReference] = useState("");
   const [formError, setFormError] = useState("");
 
   const { data: productsData, isLoading: productsLoading } = useQuery({
@@ -53,6 +52,8 @@ export default function CreateStockMovementPage() {
     enabled: selectedWarehouseId > 0,
   });
 
+  const locationRequired = selectedWarehouseId > 0 && locations.length > 0;
+
   const mutation = useMutation({
     mutationFn: async () => {
       const data = {
@@ -60,7 +61,6 @@ export default function CreateStockMovementPage() {
         warehouseId: selectedWarehouseId,
         quantity: Number(quantity),
         ...(locationId ? { locationId: Number(locationId) } : {}),
-        ...(reference.trim() ? { reference: reference.trim() } : {}),
       };
 
       if (type === "IN") {
@@ -108,6 +108,18 @@ export default function CreateStockMovementPage() {
 
     if (!Number.isInteger(quantityNumber) || quantityNumber <= 0) {
       setFormError("La quantité doit être un entier strictement positif.");
+      return;
+    }
+
+    if (selectedWarehouseId > 0 && locationsLoading) {
+      setFormError("Veuillez attendre le chargement des emplacements.");
+      return;
+    }
+
+    if (locationRequired && !locationId) {
+      setFormError(
+        "Veuillez sélectionner un emplacement pour cet entrepôt.",
+      );
       return;
     }
 
@@ -329,12 +341,15 @@ export default function CreateStockMovementPage() {
           {/* Emplacement */}
           <div>
             <label className="mb-2 block text-sm font-medium text-[#343b60]">
-              Emplacement (facultatif)
+              Emplacement {locationRequired ? "*" : "(facultatif)"}
             </label>
             <select
               value={locationId}
               onChange={(event) => setLocationId(event.target.value)}
-              disabled={!warehouseId || locationsLoading}
+              required={locationRequired}
+              disabled={
+                !warehouseId || locationsLoading || locations.length === 0
+              }
               className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
             >
               <option value="">
@@ -342,7 +357,9 @@ export default function CreateStockMovementPage() {
                   ? "Choisir d'abord un entrepôt"
                   : locationsLoading
                     ? "Chargement..."
-                    : "Aucun emplacement"}
+                    : locations.length === 0
+                      ? "Aucun emplacement pour cet entrepôt"
+                      : "Sélectionner un emplacement"}
               </option>
               {locations.map((location) => (
                 <option key={location.id} value={location.id}>
@@ -365,19 +382,6 @@ export default function CreateStockMovementPage() {
               onChange={(event) => setQuantity(event.target.value)}
               className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
               required
-            />
-          </div>
-
-          {/* Référence */}
-          <div className="sm:col-span-2">
-            <label className="mb-2 block text-sm font-medium text-[#343b60]">
-              Référence du mouvement (facultatif)
-            </label>
-            <input
-              value={reference}
-              onChange={(event) => setReference(event.target.value)}
-              placeholder="Ex. : BON-ENT-001"
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
             />
           </div>
         </div>

@@ -3,6 +3,7 @@ import {
   IsInt,
   IsString,
   Matches,
+  MaxLength,
   MinLength,
 } from 'class-validator';
 
@@ -17,6 +18,7 @@ import {
 export class CreateUserDto {
   @IsString()
   @Matches(PERSON_NAME_PATTERN, { message: PERSON_NAME_MESSAGE })
+  @MaxLength(100)
   fullName!: string;
 
   @IsEmail()

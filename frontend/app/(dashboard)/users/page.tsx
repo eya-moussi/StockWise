@@ -14,12 +14,15 @@ import {
 } from "lucide-react";
 
 import { getUserId } from "@/lib/auth";
+import Pagination from "@/components/Pagination";
 import {
   usersService,
   User,
   ROLE_OPTIONS,
   CreateUserDto,
 } from "@/services/users";
+
+const PAGE_SIZE = 10;
 
 const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/;
 const PERSON_NAME_PATTERN = /^[A-Za-zÀ-ÖØ-öø-ÿ]+(?: [A-Za-zÀ-ÖØ-öø-ÿ]+)*$/;
@@ -45,11 +48,19 @@ export default function UsersPage() {
   const [saving, setSaving] = useState(false);
 
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [page, setPage] = useState(1);
 
   const { data: users = [], isLoading, isError } = useQuery({
     queryKey: ["users"],
     queryFn: usersService.getAll,
   });
+
+  const totalPages = Math.max(1, Math.ceil(users.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginatedUsers = users.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
 
   function openCreateForm() {
     setEditingUser(null);
@@ -260,7 +271,7 @@ export default function UsersPage() {
             </thead>
 
             <tbody className="divide-y divide-[#f2f3f9]">
-              {users.map((user: User) => (
+              {paginatedUsers.map((user: User) => (
                 <tr key={user.id} className="hover:bg-[#fafaff]">
                   <td className="py-4 font-medium text-[#0f1535]">
                     {user.fullName}
@@ -318,6 +329,14 @@ export default function UsersPage() {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          totalItems={users.length}
+          itemLabel="utilisateur(s)"
+          onPageChange={setPage}
+        />
       </section>
 
       {/* Formulaire création / modification */}
@@ -360,6 +379,7 @@ export default function UsersPage() {
                   value={fullName}
                   onChange={(event) => setFullName(event.target.value)}
                   placeholder="Ex. Sarah Ben Salem"
+                  maxLength={100}
                   required
                   className={fieldClass}
                 />

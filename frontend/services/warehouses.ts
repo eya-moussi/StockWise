@@ -1,4 +1,5 @@
 import api from "@/lib/api";
+import type { CreateLocationDto } from "./locations";
 
 export type WarehouseType =
   | "PRINCIPAL"
@@ -7,6 +8,14 @@ export type WarehouseType =
   | "RETOUR"
   | "REBUT";
 
+export interface WarehouseLocation {
+  id: number;
+  code: string;
+  name: string;
+  description: string | null;
+  warehouseId: number;
+}
+
 export interface Warehouse {
   id: number;
   name: string;
@@ -14,15 +23,19 @@ export interface Warehouse {
   description: string | null;
   createdAt: string;
   updatedAt: string;
+  locations?: WarehouseLocation[];
 }
 
 export interface CreateWarehouseDto {
   name: string;
   type: WarehouseType;
   description?: string;
+  locations?: CreateLocationDto[];
 }
 
-export type UpdateWarehouseDto = Partial<CreateWarehouseDto>;
+export type UpdateWarehouseDto = Partial<
+  Pick<CreateWarehouseDto, "name" | "type" | "description">
+>;
 
 export const warehousesService = {
   getAll: async (): Promise<Warehouse[]> => {

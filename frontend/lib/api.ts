@@ -1,3 +1,4 @@
+
 import axios from "axios";
 
 function resolveApiBaseUrl(): string {
@@ -77,7 +78,6 @@ export async function validateInventoryCount(id: number) {
   return response.data;
 }
 
-
 export async function getDashboardProducts() {
   const response = await api.get("/products", {
     params: { page: 1, limit: 1 },
@@ -99,6 +99,7 @@ export async function getDashboardMovements() {
   const response = await api.get("/stock-movements");
   return response.data;
 }
+
 export async function getDashboardStockLevels() {
   const response = await api.get("/stock-levels");
   return response.data;

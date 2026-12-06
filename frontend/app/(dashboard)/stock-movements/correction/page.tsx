@@ -21,7 +21,6 @@ export default function CreateCorrectionPage() {
   const [productId, setProductId] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
   const [quantity, setQuantity] = useState("1");
-  const [reference, setReference] = useState("");
   const [reason, setReason] = useState("");
   const [formError, setFormError] = useState("");
 
@@ -42,13 +41,12 @@ export default function CreateCorrectionPage() {
 
   const mutation = useMutation({
     mutationFn: () => {
-      const delta =
-        mode === "ADD" ? Number(quantity) : -Math.abs(Number(quantity));
+      const direction = mode === "ADD" ? "IN" : "OUT";
       return stockMovementsService.createCorrection({
         productId: Number(productId),
         warehouseId: Number(warehouseId),
-        quantity: delta,
-        ...(reference.trim() ? { reference: reference.trim() } : {}),
+        quantity: Number(quantity),
+        direction,
         ...(reason.trim() ? { reason: reason.trim() } : {}),
       });
     },
@@ -305,18 +303,6 @@ export default function CreateCorrectionPage() {
             />
           </div>
 
-          <div>
-            <label className="mb-2 block text-sm font-medium text-[#343b60]">
-              Référence (facultatif)
-            </label>
-            <input
-              value={reference}
-              onChange={(event) => setReference(event.target.value)}
-              placeholder="Ex. : COR-001"
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
-            />
-          </div>
-
           <div className="sm:col-span-2">
             <label className="mb-2 block text-sm font-medium text-[#343b60]">
               Raison (facultatif)
@@ -325,6 +311,7 @@ export default function CreateCorrectionPage() {
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               placeholder="Ex. : écart d'inventaire, produit endommagé..."
+              maxLength={500}
               className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
             />
           </div>
@@ -367,7 +354,7 @@ export default function CreateCorrectionPage() {
       </form>
 
       <p className="mt-4 text-xs text-[#9298b4]">
-        * Champs obligatoires. Une correction négative ne peut pas dépasser le stock disponible.
+        * Champs obligatoires. Une correction de sortie ne peut pas dépasser le stock disponible.
       </p>
     </div>
   );

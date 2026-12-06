@@ -66,7 +66,7 @@ describe('Products API (e2e)', () => {
       .post('/api/v1/products')
       .set(authHeader(token))
       .send({
-        reference: `${fixtures.suffix}-created`,
+        reference: `REF-${Date.now()}`,
         name: 'Test Product',
         minStock: 10,
         categoryId,

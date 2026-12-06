@@ -56,7 +56,7 @@ describe('Stock Movements concurrency', () => {
       quantity: 80,
       productId,
       warehouseId,
-      reference: `${fixtures.suffix}-concurrent-out`,
+      externalReference: `${fixtures.suffix}-concurrent-out`,
     };
 
     const results = await Promise.all([

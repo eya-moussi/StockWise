@@ -21,7 +21,6 @@ export default function CreateReturnPage() {
   const [productId, setProductId] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
   const [quantity, setQuantity] = useState("1");
-  const [reference, setReference] = useState("");
   const [formError, setFormError] = useState("");
 
   const { data: productsData, isLoading: productsLoading } = useQuery({
@@ -74,7 +73,6 @@ export default function CreateReturnPage() {
         productId: Number(productId),
         warehouseId: Number(warehouseId),
         quantity: Number(quantity),
-        ...(reference.trim() ? { reference: reference.trim() } : {}),
       }),
     onSuccess: async () => {
       await Promise.all([
@@ -324,18 +322,6 @@ export default function CreateReturnPage() {
               onChange={(event) => setQuantity(event.target.value)}
               className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
               required
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-[#343b60]">
-              Référence (facultatif)
-            </label>
-            <input
-              value={reference}
-              onChange={(event) => setReference(event.target.value)}
-              placeholder="Ex. : RET-001"
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
             />
           </div>
         </div>

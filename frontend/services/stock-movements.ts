@@ -9,20 +9,25 @@ export type StockMovementType =
   | "RETURN_SUPPLIER"
   | "CORRECTION";
 
+export type MovementDirection = "IN" | "OUT";
+
 export type ReturnType = "RETURN_CLIENT" | "RETURN_SUPPLIER";
 
 
 export interface StockMovementBase {
   id: number;
   type: StockMovementType;
+  direction: MovementDirection;
   quantity: number;
-  reference: string | null;
+  reference: string;
+  externalReference: string | null;
   productId: number;
   warehouseId: number;
   locationId: number | null;
   createdAt: string;
   reason: string | null;
   relatedMovementId: number | null;
+  createdById: number | null;
 }
 
 export interface StockMovement extends StockMovementBase {
@@ -50,7 +55,7 @@ export interface CreateStockMovementDto {
   productId: number;
   warehouseId: number;
   locationId?: number;
-  reference?: string;
+  externalReference?: string;
 }
 
 export interface CreateReturnDto {
@@ -58,14 +63,15 @@ export interface CreateReturnDto {
   quantity: number;
   productId: number;
   warehouseId: number;
-  reference?: string;
+  externalReference?: string;
 }
 
 export interface CreateCorrectionDto {
   productId: number;
   warehouseId: number;
   quantity: number;
-  reference?: string;
+  direction: MovementDirection;
+  externalReference?: string;
   reason?: string;
 }
 
@@ -74,7 +80,7 @@ export interface CreateTransferDto {
   fromWarehouseId: number;
   toWarehouseId: number;
   quantity: number;
-  reference?: string;
+  externalReference?: string;
 }
 
 export interface StockMovementFilters {
@@ -96,6 +102,11 @@ export const stockMovementsService = {
       "/stock-movements",
       { params: filters }
     );
+    return response.data;
+  },
+
+  getOne: async (id: number): Promise<StockMovement> => {
+    const response = await api.get<StockMovement>(`/stock-movements/${id}`);
     return response.data;
   },
 

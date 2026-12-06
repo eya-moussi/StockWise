@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search, Plus, Pencil, Trash2, X, Package } from "lucide-react";
@@ -8,6 +8,11 @@ import { Search, Plus, Pencil, Trash2, X, Package } from "lucide-react";
 import { productsService, Product } from "@/services/products";
 import { categoriesService } from "@/services/categories";
 import RoleGate from "@/components/RoleGate";
+import {
+  getServerUserRoleSnapshot,
+  getUserRoleSnapshot,
+  subscribeToAuthChanges,
+} from "@/lib/auth";
 
 type ProductForm = {
   reference: string;
@@ -25,6 +30,12 @@ const initialForm: ProductForm = {
 
 export default function ProductsPage() {
   const queryClient = useQueryClient();
+  const role = useSyncExternalStore(
+    subscribeToAuthChanges,
+    getUserRoleSnapshot,
+    getServerUserRoleSnapshot,
+  );
+  const showActions = role === "ADMIN" || role === "STOCK_MANAGER";
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -350,7 +361,9 @@ export default function ProductsPage() {
                 <th className="px-6 py-4">Produit</th>
                 <th className="px-6 py-4">Catégorie</th>
                 <th className="px-6 py-4">Stock minimum</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                {showActions ? (
+                  <th className="px-6 py-4 text-right">Actions</th>
+                ) : null}
               </tr>
             </thead>
 
@@ -358,7 +371,7 @@ export default function ProductsPage() {
               {products.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={showActions ? 5 : 4}
                     className="px-6 py-12 text-center text-sm text-[#9298b4]"
                   >
                     Aucun produit trouvé.
@@ -386,32 +399,34 @@ export default function ProductsPage() {
                       {product.minStock}
                     </td>
 
-                    <td className="px-6 py-4">
-                      <div className="flex justify-end gap-2">
-                        <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
-                          <button
-                            type="button"
-                            onClick={() => openEdit(product)}
-                            title="Modifier"
-                            className="rounded-lg p-2 text-[#6d5ef0] transition hover:bg-[#f0efff]"
-                          >
-                            <Pencil size={17} />
-                          </button>
-                        </RoleGate>
+                    {showActions ? (
+                      <td className="px-6 py-4">
+                        <div className="flex justify-end gap-2">
+                          <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
+                            <button
+                              type="button"
+                              onClick={() => openEdit(product)}
+                              title="Modifier"
+                              className="rounded-lg p-2 text-[#6d5ef0] transition hover:bg-[#f0efff]"
+                            >
+                              <Pencil size={17} />
+                            </button>
+                          </RoleGate>
 
-                        <RoleGate allowedRoles={["ADMIN"]}>
-                          <button
-                            type="button"
-                            disabled={deletingId === product.id}
-                            onClick={() => handleDelete(product)}
-                            title="Supprimer"
-                            className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 disabled:opacity-40"
-                          >
-                            <Trash2 size={17} />
-                          </button>
-                        </RoleGate>
-                      </div>
-                    </td>
+                          <RoleGate allowedRoles={["ADMIN"]}>
+                            <button
+                              type="button"
+                              disabled={deletingId === product.id}
+                              onClick={() => handleDelete(product)}
+                              title="Supprimer"
+                              className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 disabled:opacity-40"
+                            >
+                              <Trash2 size={17} />
+                            </button>
+                          </RoleGate>
+                        </div>
+                      </td>
+                    ) : null}
                   </tr>
                 ))
               )}

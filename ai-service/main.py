@@ -45,7 +45,6 @@ class MovementRecord(BaseModel):
 
 class PredictRequest(BaseModel):
     movement: MovementRecord
-    # An empty history is valid: the warm-up features then use neutral defaults.
     history: list[MovementRecord] = Field(default_factory=list)
 
 

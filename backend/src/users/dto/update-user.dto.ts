@@ -4,6 +4,7 @@ import {
   IsEmail,
   IsInt,
   Matches,
+  MaxLength,
   MinLength,
 } from 'class-validator';
 
@@ -20,6 +21,7 @@ export class UpdateUserDto {
   @IsOptional()
   @IsString()
   @Matches(PERSON_NAME_PATTERN, { message: PERSON_NAME_MESSAGE })
+  @MaxLength(100)
   fullName?: string;
 
   @IsOptional()

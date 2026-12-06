@@ -1,14 +1,16 @@
-import { IsString, IsInt, Min, IsNotEmpty } from 'class-validator';
+import { IsString, IsInt, Min, IsNotEmpty, MaxLength } from 'class-validator';
 
 export class CreateProductDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(50)
   reference!: string;
 
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(150)
   name!: string;
 
 

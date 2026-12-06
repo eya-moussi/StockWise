@@ -25,7 +25,7 @@ describe('Audit log reliability (e2e)', () => {
   let categoryId = 0;
 
   const buildCreateProductBody = (suffix: string) => ({
-    reference: `${fixtures.suffix}-${suffix}`,
+    reference: `REF-${suffix}-${fixtures.suffix.slice(-20)}`,
     name: `Audit E2E Product ${fixtures.suffix} ${suffix}`,
     minStock: 0,
     categoryId,

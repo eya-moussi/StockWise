@@ -2,7 +2,10 @@ import { randomUUID } from 'crypto';
 
 import type { Server } from 'http';
 import { INestApplication } from '@nestjs/common';
-import { StockMovementType as PrismaStockMovementType } from '@prisma/client';
+import {
+  MovementDirection as PrismaMovementDirection,
+  StockMovementType as PrismaStockMovementType,
+} from '@prisma/client';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 
@@ -17,10 +20,12 @@ jest.setTimeout(20000);
 type MovementResponse = {
   id: number;
   type: string;
+  direction: string;
   quantity: number;
+  reference: string;
+  externalReference: string | null;
   productId: number;
   warehouseId: number;
-  reference: string | null;
   reason: string | null;
   relatedMovementId: number | null;
 };
@@ -29,6 +34,8 @@ type TransferResponse = {
   outMovement: MovementResponse;
   inMovement: MovementResponse;
 };
+
+const REFERENCE_PATTERN = /^(ENT|SOR|TRF|RCL|RFS|COR)-\d{4}-\d{6}(-(OUT|IN))?$/;
 
 describe('Stock movement lifecycle (e2e)', () => {
   let app: INestApplication<Server>;
@@ -66,7 +73,7 @@ describe('Stock movement lifecycle (e2e)', () => {
     }
   });
 
-  function uniqueReference(label: string): string {
+  function uniqueExternalReference(label: string): string {
     return `${label}-${randomUUID()}`;
   }
 
@@ -104,8 +111,8 @@ describe('Stock movement lifecycle (e2e)', () => {
     return prisma.stockMovement.findUniqueOrThrow({ where: { id } });
   }
 
-  function countMovements(reference: string): Promise<number> {
-    return prisma.stockMovement.count({ where: { reference } });
+  function countMovements(externalReference: string): Promise<number> {
+    return prisma.stockMovement.count({ where: { externalReference } });
   }
 
   async function registerTransferAuditLogs(): Promise<void> {
@@ -126,58 +133,67 @@ describe('Stock movement lifecycle (e2e)', () => {
 
   it('persists an IN movement and increases stock', async () => {
     const { productId, warehouseId } = await createStockContext(10, 'in');
-    const reference = uniqueReference('in');
+    const externalReference = uniqueExternalReference('in');
 
     const response = await request(app.getHttpServer())
       .post('/api/v1/stock-movements/in')
       .set(authHeader(token))
-      .send({ productId, warehouseId, quantity: 4, reference })
+      .send({ productId, warehouseId, quantity: 4, externalReference })
       .expect(201);
 
     const movement = response.body as MovementResponse;
 
     expect(movement).toMatchObject({
       type: 'IN',
+      direction: 'IN',
       quantity: 4,
       productId,
       warehouseId,
-      reference,
+      externalReference,
     });
+    expect(movement.reference).toMatch(REFERENCE_PATTERN);
+    expect(movement.reference.startsWith('ENT-')).toBe(true);
     expect(await findMovement(movement.id)).toMatchObject({
       type: PrismaStockMovementType.IN,
+      direction: PrismaMovementDirection.IN,
       quantity: 4,
       productId,
       warehouseId,
-      reference,
+      reference: movement.reference,
+      externalReference,
     });
     expect(await readStock(productId, warehouseId)).toBe(14);
   });
 
   it('persists an OUT movement and decreases stock', async () => {
     const { productId, warehouseId } = await createStockContext(10, 'out');
-    const reference = uniqueReference('out');
+    const externalReference = uniqueExternalReference('out');
 
     const response = await request(app.getHttpServer())
       .post('/api/v1/stock-movements/out')
       .set(authHeader(token))
-      .send({ productId, warehouseId, quantity: 3, reference })
+      .send({ productId, warehouseId, quantity: 3, externalReference })
       .expect(201);
 
     const movement = response.body as MovementResponse;
 
     expect(movement).toMatchObject({
       type: 'OUT',
+      direction: 'OUT',
       quantity: 3,
       productId,
       warehouseId,
-      reference,
+      externalReference,
     });
+    expect(movement.reference.startsWith('SOR-')).toBe(true);
     expect(await findMovement(movement.id)).toMatchObject({
       type: PrismaStockMovementType.OUT,
+      direction: PrismaMovementDirection.OUT,
       quantity: 3,
       productId,
       warehouseId,
-      reference,
+      reference: movement.reference,
+      externalReference,
     });
     expect(await readStock(productId, warehouseId)).toBe(7);
   });
@@ -187,16 +203,16 @@ describe('Stock movement lifecycle (e2e)', () => {
       2,
       'out-insufficient',
     );
-    const reference = uniqueReference('out-insufficient');
+    const externalReference = uniqueExternalReference('out-insufficient');
 
     await request(app.getHttpServer())
       .post('/api/v1/stock-movements/out')
       .set(authHeader(token))
-      .send({ productId, warehouseId, quantity: 3, reference })
+      .send({ productId, warehouseId, quantity: 3, externalReference })
       .expect(400);
 
     expect(await readStock(productId, warehouseId)).toBe(2);
-    expect(await countMovements(reference)).toBe(0);
+    expect(await countMovements(externalReference)).toBe(0);
   });
 
   it('persists linked TRANSFER movements and updates both warehouses', async () => {
@@ -211,7 +227,7 @@ describe('Stock movement lifecycle (e2e)', () => {
     });
     await fixtures.createStockLevel(productId, fromWarehouseId, 10);
 
-    const reference = uniqueReference('transfer');
+    const externalReference = uniqueExternalReference('transfer');
 
     const response = await request(app.getHttpServer())
       .post('/api/v1/stock-movements/transfer')
@@ -221,7 +237,7 @@ describe('Stock movement lifecycle (e2e)', () => {
         fromWarehouseId,
         toWarehouseId,
         quantity: 4,
-        reference,
+        externalReference,
       })
       .expect(201);
 
@@ -229,35 +245,44 @@ describe('Stock movement lifecycle (e2e)', () => {
 
     expect(outMovement).toMatchObject({
       type: 'TRANSFER',
+      direction: 'OUT',
       quantity: 4,
       productId,
       warehouseId: fromWarehouseId,
-      reference,
+      externalReference,
     });
     expect(inMovement).toMatchObject({
       type: 'TRANSFER',
+      direction: 'IN',
       quantity: 4,
       productId,
       warehouseId: toWarehouseId,
-      reference,
+      externalReference,
     });
+    expect(outMovement.reference).toMatch(/-OUT$/);
+    expect(inMovement.reference).toMatch(/-IN$/);
+    expect(outMovement.reference.startsWith('TRF-')).toBe(true);
     expect(outMovement.relatedMovementId).toBe(inMovement.id);
     expect(inMovement.relatedMovementId).toBe(outMovement.id);
 
     expect(await findMovement(outMovement.id)).toMatchObject({
       type: PrismaStockMovementType.TRANSFER,
+      direction: PrismaMovementDirection.OUT,
       quantity: 4,
       productId,
       warehouseId: fromWarehouseId,
-      reference,
+      reference: outMovement.reference,
+      externalReference,
       relatedMovementId: inMovement.id,
     });
     expect(await findMovement(inMovement.id)).toMatchObject({
       type: PrismaStockMovementType.TRANSFER,
+      direction: PrismaMovementDirection.IN,
       quantity: 4,
       productId,
       warehouseId: toWarehouseId,
-      reference,
+      reference: inMovement.reference,
+      externalReference,
       relatedMovementId: outMovement.id,
     });
     expect(await readStock(productId, fromWarehouseId)).toBe(6);
@@ -266,71 +291,93 @@ describe('Stock movement lifecycle (e2e)', () => {
     await registerTransferAuditLogs();
   });
 
-  it('persists a positive CORRECTION and increases stock', async () => {
+  it('persists an IN CORRECTION and increases stock', async () => {
     const { productId, warehouseId } = await createStockContext(
       10,
       'correction-positive',
     );
-    const reference = uniqueReference('correction-positive');
+    const externalReference = uniqueExternalReference('correction-positive');
     const reason = 'found extra stock';
 
     const response = await request(app.getHttpServer())
       .post('/api/v1/stock-movements/correction')
       .set(authHeader(token))
-      .send({ productId, warehouseId, quantity: 3, reference, reason })
+      .send({
+        productId,
+        warehouseId,
+        quantity: 3,
+        direction: 'IN',
+        externalReference,
+        reason,
+      })
       .expect(201);
 
     const movement = response.body as MovementResponse;
 
     expect(movement).toMatchObject({
       type: 'CORRECTION',
+      direction: 'IN',
       quantity: 3,
       productId,
       warehouseId,
-      reference,
+      externalReference,
       reason,
     });
+    expect(movement.reference.startsWith('COR-')).toBe(true);
     expect(await findMovement(movement.id)).toMatchObject({
       type: PrismaStockMovementType.CORRECTION,
+      direction: PrismaMovementDirection.IN,
       quantity: 3,
       productId,
       warehouseId,
-      reference,
+      reference: movement.reference,
+      externalReference,
       reason,
     });
     expect(await readStock(productId, warehouseId)).toBe(13);
   });
 
-  it('persists a negative CORRECTION and decreases stock', async () => {
+  it('persists an OUT CORRECTION and decreases stock', async () => {
     const { productId, warehouseId } = await createStockContext(
       10,
       'correction-negative',
     );
-    const reference = uniqueReference('correction-negative');
+    const externalReference = uniqueExternalReference('correction-negative');
     const reason = 'damaged stock';
 
     const response = await request(app.getHttpServer())
       .post('/api/v1/stock-movements/correction')
       .set(authHeader(token))
-      .send({ productId, warehouseId, quantity: -2, reference, reason })
+      .send({
+        productId,
+        warehouseId,
+        quantity: 2,
+        direction: 'OUT',
+        externalReference,
+        reason,
+      })
       .expect(201);
 
     const movement = response.body as MovementResponse;
 
     expect(movement).toMatchObject({
       type: 'CORRECTION',
-      quantity: -2,
+      direction: 'OUT',
+      quantity: 2,
       productId,
       warehouseId,
-      reference,
+      externalReference,
       reason,
     });
+    expect(movement.reference.startsWith('COR-')).toBe(true);
     expect(await findMovement(movement.id)).toMatchObject({
       type: PrismaStockMovementType.CORRECTION,
-      quantity: -2,
+      direction: PrismaMovementDirection.OUT,
+      quantity: 2,
       productId,
       warehouseId,
-      reference,
+      reference: movement.reference,
+      externalReference,
       reason,
     });
     expect(await readStock(productId, warehouseId)).toBe(8);
