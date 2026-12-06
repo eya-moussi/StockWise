@@ -55,6 +55,14 @@ function createPrismaMock() {
   };
 
   return {
+    warehouse: {
+      findUnique: jest.fn().mockResolvedValue({ id: 2 }),
+    },
+    product: {
+      findMany: jest.fn().mockImplementation(({ where }) =>
+        Promise.resolve(where.id.in.map((id: number) => ({ id }))),
+      ),
+    },
     stockLevel: {
       findMany: jest.fn(),
     },
@@ -113,9 +121,23 @@ describe('InventoryCountsService', () => {
 
       await service.create({
         warehouseId: 2,
-        lines: [{ productId: 1, countedQty: 13 }],
+        lines: [
+          {
+            productId: 1,
+            countedQty: 13,
+            justification: 'Extra units found during the count',
+          },
+        ],
       });
 
+      expect(prisma.warehouse.findUnique).toHaveBeenCalledWith({
+        where: { id: 2 },
+        select: { id: true },
+      });
+      expect(prisma.product.findMany).toHaveBeenCalledWith({
+        where: { id: { in: [1] } },
+        select: { id: true },
+      });
       expect(prisma.stockLevel.findMany).toHaveBeenCalledWith({
         where: { warehouseId: 2, productId: { in: [1] } },
       });
@@ -129,6 +151,7 @@ describe('InventoryCountsService', () => {
                 systemQty: 10,
                 countedQty: 13,
                 discrepancy: 3,
+                justification: 'Extra units found during the count',
               },
             ],
           },
@@ -144,7 +167,13 @@ describe('InventoryCountsService', () => {
 
       await service.create({
         warehouseId: 2,
-        lines: [{ productId: 1, countedQty: 7 }],
+        lines: [
+          {
+            productId: 1,
+            countedQty: 7,
+            justification: 'Damaged units removed from stock',
+          },
+        ],
       });
 
       expect(prisma.inventoryCount.create).toHaveBeenCalledWith(
@@ -157,6 +186,7 @@ describe('InventoryCountsService', () => {
                   systemQty: 10,
                   countedQty: 7,
                   discrepancy: -3,
+                  justification: 'Damaged units removed from stock',
                 },
               ],
             },
@@ -204,11 +234,55 @@ describe('InventoryCountsService', () => {
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
 
+      expect(prisma.warehouse.findUnique).not.toHaveBeenCalled();
+      expect(prisma.product.findMany).not.toHaveBeenCalled();
       expect(prisma.stockLevel.findMany).not.toHaveBeenCalled();
       expect(prisma.inventoryCount.create).not.toHaveBeenCalled();
     });
 
-    it('rejects products without a stock level in the requested warehouse', async () => {
+    it('uses a theoretical quantity of zero when no stock level exists', async () => {
+      prisma.stockLevel.findMany.mockResolvedValue([
+        { productId: 1, warehouseId: 2, quantity: 10 },
+      ]);
+
+      await service.create({
+        warehouseId: 2,
+        lines: [
+          { productId: 1, countedQty: 10 },
+          {
+            productId: 9,
+            countedQty: 3,
+            justification: 'Unrecorded receipt',
+          },
+        ],
+      });
+
+      expect(prisma.inventoryCount.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            lines: {
+              create: [
+                {
+                  productId: 1,
+                  systemQty: 10,
+                  countedQty: 10,
+                  discrepancy: 0,
+                },
+                {
+                  productId: 9,
+                  systemQty: 0,
+                  countedQty: 3,
+                  discrepancy: 3,
+                  justification: 'Unrecorded receipt',
+                },
+              ],
+            },
+          }),
+        }),
+      );
+    });
+
+    it('rejects a non-zero discrepancy without a justification', async () => {
       prisma.stockLevel.findMany.mockResolvedValue([
         { productId: 1, warehouseId: 2, quantity: 10 },
       ]);
@@ -216,15 +290,158 @@ describe('InventoryCountsService', () => {
       await expect(
         service.create({
           warehouseId: 2,
-          lines: [
-            { productId: 1, countedQty: 11 },
-            { productId: 9, countedQty: 3 },
-          ],
+          lines: [{ productId: 1, countedQty: 11 }],
+        }),
+      ).rejects.toMatchObject({
+        message:
+          'Justification is required for a non-zero discrepancy (product 1)',
+      });
+
+      expect(prisma.inventoryCount.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a whitespace-only justification for a non-zero discrepancy', async () => {
+      prisma.stockLevel.findMany.mockResolvedValue([
+        { productId: 1, warehouseId: 2, quantity: 10 },
+      ]);
+
+      await expect(
+        service.create({
+          warehouseId: 2,
+          lines: [{ productId: 1, countedQty: 11, justification: '   ' }],
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
 
       expect(prisma.inventoryCount.create).not.toHaveBeenCalled();
     });
+
+    it('stores a trimmed justification for a non-zero discrepancy', async () => {
+      prisma.stockLevel.findMany.mockResolvedValue([
+        { productId: 1, warehouseId: 2, quantity: 10 },
+      ]);
+
+      await service.create({
+        warehouseId: 2,
+        lines: [
+          {
+            productId: 1,
+            countedQty: 11,
+            justification: '  Verified count  ',
+          },
+        ],
+      });
+
+      expect(prisma.inventoryCount.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            lines: {
+              create: [
+                expect.objectContaining({
+                  discrepancy: 1,
+                  justification: 'Verified count',
+                }),
+              ],
+            },
+          }),
+        }),
+      );
+    });
+
+    it('rejects unknown products before writing', async () => {
+      prisma.stockLevel.findMany.mockResolvedValue([]);
+      prisma.product.findMany.mockResolvedValue([]);
+
+      await expect(
+        service.create({
+          warehouseId: 2,
+          lines: [{ productId: 9, countedQty: 0 }],
+        }),
+      ).rejects.toMatchObject({
+        message: 'Product(s) 9 do not exist',
+      });
+
+      expect(prisma.inventoryCount.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects an unknown warehouse before writing', async () => {
+      prisma.warehouse.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.create({
+          warehouseId: 77,
+          lines: [{ productId: 1, countedQty: 0 }],
+        }),
+      ).rejects.toMatchObject({
+        message: 'Warehouse 77 does not exist',
+      });
+
+      expect(prisma.inventoryCount.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects non-positive identifiers and invalid quantities', async () => {
+      await expect(
+        service.create({
+          warehouseId: 0,
+          lines: [{ productId: 1, countedQty: 0 }],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      await expect(
+        service.create({
+          warehouseId: 2,
+          lines: [{ productId: Number.NaN, countedQty: 0 }],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      await expect(
+        service.create({
+          warehouseId: 2,
+          lines: [{ productId: 1, countedQty: -1 }],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      expect(prisma.inventoryCount.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findOne', () => {
+    it('returns the inventory count with its warehouse and products', async () => {
+      const inventoryCount = {
+        id: 5,
+        status: 'DRAFT',
+        warehouse: { id: 2, name: 'Main warehouse' },
+        lines: [{ id: 1, product: { id: 1, name: 'Widget' } }],
+      };
+      prisma.inventoryCount.findUnique.mockResolvedValue(inventoryCount);
+
+      await expect(service.findOne(5)).resolves.toBe(inventoryCount);
+
+      expect(prisma.inventoryCount.findUnique).toHaveBeenCalledWith({
+        where: { id: 5 },
+        include: {
+          warehouse: true,
+          lines: { include: { product: true } },
+        },
+      });
+    });
+
+    it('throws NotFound when the inventory count does not exist', async () => {
+      prisma.inventoryCount.findUnique.mockResolvedValue(null);
+
+      await expect(service.findOne(5)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+
+    it.each([0, -1, Number.NaN, 1.5])(
+      'rejects the invalid inventory count ID %p',
+      async (id) => {
+        await expect(service.findOne(id)).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+        expect(prisma.inventoryCount.findUnique).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('validate', () => {
@@ -436,6 +653,42 @@ describe('InventoryCountsService', () => {
       expect(prisma.transaction.stockMovement.create).not.toHaveBeenCalled();
     });
 
+    it('rejects a stored whitespace-only justification', async () => {
+      mockCount(draftCount([{ ...positiveLine, justification: '   ' }]));
+
+      await expect(service.validate(5, 23)).rejects.toMatchObject({
+        message: 'Missing justification',
+      });
+      expect(prisma.transaction.stockLevel.upsert).not.toHaveBeenCalled();
+      expect(prisma.transaction.stockMovement.create).not.toHaveBeenCalled();
+    });
+
+    it('stores the trimmed justification on the correction movement', async () => {
+      mockCount(
+        draftCount([{ ...positiveLine, justification: '  Verified count  ' }]),
+      );
+
+      await service.validate(5, 23);
+
+      expect(prisma.transaction.stockMovement.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          reason: 'Verified count',
+        }),
+      });
+    });
+
+    it('rejects invalid inventory and user identifiers before querying', async () => {
+      await expect(service.validate(Number.NaN, 23)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      await expect(service.validate(5, Number.NaN)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+
+      expect(prisma.inventoryCount.findUnique).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
     it('uses the freshly fetched lines for stock corrections after the claim', async () => {
       mockCount(draftCount([positiveLine]));
       const updatedLine = {
@@ -543,6 +796,70 @@ describe('InventoryCountsService', () => {
 
       expect(prisma.inventoryCountLine.update).not.toHaveBeenCalled();
     });
+
+    it('rejects a whitespace-only justification for a discrepancy', async () => {
+      prisma.inventoryCountLine.findUnique
+        .mockResolvedValueOnce(lockedLine(10))
+        .mockResolvedValueOnce(lockedLine(10));
+
+      await expect(service.updateLine(1, 12, '   ')).rejects.toMatchObject({
+        message: 'Justification is required for discrepancy',
+      });
+
+      expect(prisma.inventoryCountLine.update).not.toHaveBeenCalled();
+    });
+
+    it('stores a trimmed justification for a discrepancy', async () => {
+      prisma.inventoryCountLine.findUnique
+        .mockResolvedValueOnce(lockedLine(10))
+        .mockResolvedValueOnce(lockedLine(10));
+
+      await expect(
+        service.updateLine(1, 12, '  Verified count  '),
+      ).resolves.toMatchObject({
+        countedQty: 12,
+        discrepancy: 2,
+        justification: 'Verified count',
+      });
+
+      expect(prisma.inventoryCountLine.update).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: {
+          countedQty: 12,
+          discrepancy: 2,
+          justification: 'Verified count',
+        },
+      });
+    });
+
+    it('clears the justification when the discrepancy returns to zero', async () => {
+      prisma.inventoryCountLine.findUnique
+        .mockResolvedValueOnce(lockedLine(10))
+        .mockResolvedValueOnce(lockedLine(10));
+
+      await service.updateLine(1, 10);
+
+      expect(prisma.inventoryCountLine.update).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: {
+          countedQty: 10,
+          discrepancy: 0,
+          justification: null,
+        },
+      });
+    });
+
+    it.each([0, -1, Number.NaN, 1.5])(
+      'rejects the invalid line ID %p before querying or writing',
+      async (lineId) => {
+        await expect(service.updateLine(lineId, 10)).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+
+        expect(prisma.inventoryCountLine.findUnique).not.toHaveBeenCalled();
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+      },
+    );
 
     it('acquires the parent lock before updating a line', async () => {
       await service.updateLine(1, 0);

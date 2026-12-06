@@ -1,186 +1,582 @@
 "use client";
 
-import { useState } from "react";
-import { createInventoryCount } from "@/lib/api";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertCircle, CheckCircle2, PackageSearch } from "lucide-react";
 
-interface InventoryCountLineInput {
+import { createInventoryCount } from "@/lib/api";
+import { productsService, type Product } from "@/services/products";
+import { stockLevelsService } from "@/services/stock-levels";
+import { warehousesService } from "@/services/warehouses";
+
+interface CountRow {
+  product: Product;
+  theoreticalQty: number;
+}
+
+interface InventoryCountLinePayload {
   productId: number;
   countedQty: number;
+  justification?: string;
+}
+
+async function fetchAllProducts(): Promise<Product[]> {
+  const firstPage = await productsService.getAll({
+    page: 1,
+    limit: 100,
+    sortBy: "name",
+    sortOrder: "asc",
+  });
+
+  const products = [...firstPage.data];
+
+  for (let page = 2; page <= firstPage.totalPages; page += 1) {
+    const nextPage = await productsService.getAll({
+      page,
+      limit: 100,
+      sortBy: "name",
+      sortOrder: "asc",
+    });
+
+    products.push(...nextPage.data);
+  }
+
+  return products;
+}
+
+function parseCount(value: string): number | null {
+  if (value.trim() === "") {
+    return null;
+  }
+
+  const parsed = Number(value);
+
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    return null;
+  }
+
+  return parsed;
+}
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (typeof error === "object" && error !== null && "response" in error) {
+    const response = (
+      error as {
+        response?: { data?: { message?: string | string[] } };
+      }
+    ).response;
+
+    const message = response?.data?.message;
+
+    if (Array.isArray(message)) {
+      return message.join(" ");
+    }
+
+    if (typeof message === "string" && message.trim()) {
+      return message;
+    }
+  }
+
+  return fallback;
+}
+
+function differenceClass(difference: number): string {
+  if (difference > 0) {
+    return "text-amber-600";
+  }
+
+  if (difference < 0) {
+    return "text-red-600";
+  }
+
+  return "text-[#6b7194]";
+}
+
+function formatDifference(difference: number): string {
+  if (difference > 0) {
+    return `+${difference}`;
+  }
+
+  return String(difference);
 }
 
 export default function InventoryCountForm() {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const [warehouseId, setWarehouseId] = useState("");
-  const [productId, setProductId] = useState("");
-  const [countedQty, setCountedQty] = useState("");
-  const [lines, setLines] = useState<InventoryCountLineInput[]>([]);
+  const [counts, setCounts] = useState<Record<number, string>>({});
+  const [justifications, setJustifications] = useState<
+    Record<number, string>
+  >({});
+  const [search, setSearch] = useState("");
   const [error, setError] = useState("");
+  const [rowErrors, setRowErrors] = useState<Record<number, string>>({});
 
-  function addLine() {
+  const warehousesQuery = useQuery({
+    queryKey: ["warehouses"],
+    queryFn: warehousesService.getAll,
+  });
+
+  const productsQuery = useQuery({
+    queryKey: ["products", "all"],
+    queryFn: fetchAllProducts,
+  });
+
+  const stockLevelsQuery = useQuery({
+    queryKey: ["stock-levels"],
+    queryFn: stockLevelsService.getAll,
+  });
+
+  const selectedWarehouseId = Number(warehouseId);
+
+  const rows = useMemo<CountRow[]>(() => {
+    if (!productsQuery.data || selectedWarehouseId < 1) {
+      return [];
+    }
+
+    const quantityByProduct = new Map<number, number>(
+      (stockLevelsQuery.data ?? [])
+        .filter((level) => level.warehouseId === selectedWarehouseId)
+        .map((level) => [level.productId, level.quantity]),
+    );
+
+    return productsQuery.data.map((product) => ({
+      product,
+      theoreticalQty: quantityByProduct.get(product.id) ?? 0,
+    }));
+  }, [productsQuery.data, selectedWarehouseId, stockLevelsQuery.data]);
+
+  const visibleRows = useMemo(() => {
+    const term = search.trim().toLowerCase();
+
+    if (!term) {
+      return rows;
+    }
+
+    return rows.filter(
+      ({ product }) =>
+        product.name.toLowerCase().includes(term) ||
+        product.reference.toLowerCase().includes(term),
+    );
+  }, [rows, search]);
+
+  const countedRows = useMemo(
+    () =>
+      rows
+        .map(({ product, theoreticalQty }) => ({
+          product,
+          theoreticalQty,
+          counted: parseCount(counts[product.id] ?? ""),
+        }))
+        .filter(
+          (row): row is CountRow & { counted: number } => row.counted !== null,
+        ),
+    [rows, counts],
+  );
+
+  const discrepancyCount = countedRows.filter(
+    (row) => row.counted - row.theoreticalQty !== 0,
+  ).length;
+
+  const netDifference = countedRows.reduce(
+    (total, row) => total + (row.counted - row.theoreticalQty),
+    0,
+  );
+
+  const mutation = useMutation({
+    mutationFn: (lines: InventoryCountLinePayload[]) =>
+      createInventoryCount({
+        warehouseId: selectedWarehouseId,
+        lines,
+      }),
+    onSuccess: async (created: { id?: number } | null) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["inventory-counts"] }),
+        queryClient.invalidateQueries({ queryKey: ["stock-levels"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]);
+
+      if (created && typeof created.id === "number") {
+        router.push(`/inventory-counts/${created.id}`);
+      } else {
+        router.push("/inventory-counts");
+      }
+
+      router.refresh();
+    },
+    onError: (mutationError: unknown) => {
+      console.error("CREATE INVENTORY COUNT ERROR:", mutationError);
+      setError(
+        getErrorMessage(
+          mutationError,
+          "Unable to create the inventory count. Please check your data.",
+        ),
+      );
+    },
+  });
+
+  function updateCount(productId: number, value: string) {
+    setCounts((previous) => ({ ...previous, [productId]: value }));
+    setRowErrors((previous) => {
+      const next = { ...previous };
+      delete next[productId];
+      return next;
+    });
     setError("");
-
-    const warehouse = Number(warehouseId);
-    const product = Number(productId);
-    const quantity = Number(countedQty);
-
-    if (!warehouseId || warehouse < 1) {
-      setError("Warehouse ID must be at least 1.");
-      return;
-    }
-
-    if (!productId || product < 1) {
-      setError("Product ID must be at least 1.");
-      return;
-    }
-
-    if (countedQty === "" || quantity < 0) {
-      setError("Counted quantity cannot be negative.");
-      return;
-    }
-
-    setLines([
-      ...lines,
-      {
-        productId: product,
-        countedQty: quantity,
-      },
-    ]);
-
-    setProductId("");
-    setCountedQty("");
   }
 
-  async function submit() {
+  function updateJustification(productId: number, value: string) {
+    setJustifications((previous) => ({ ...previous, [productId]: value }));
+    setRowErrors((previous) => {
+      const next = { ...previous };
+      delete next[productId];
+      return next;
+    });
+    setError("");
+  }
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setError("");
 
-    const warehouse = Number(warehouseId);
-    const product = Number(productId);
-    const quantity = Number(countedQty);
-
-    if (!warehouseId || warehouse < 1) {
-      setError("Warehouse ID must be at least 1.");
+    if (warehousesQuery.isLoading || productsQuery.isLoading) {
+      setError("Please wait for the warehouse and product data to load.");
       return;
     }
 
-    // If a line was already added, use it.
-    // Otherwise, automatically use the current product fields.
-    const finalLines =
-      lines.length > 0
-        ? lines
-        : productId &&
-          product >= 1 &&
-          countedQty !== "" &&
-          quantity >= 0
-        ? [
-            {
-              productId: product,
-              countedQty: quantity,
-            },
-          ]
-        : [];
-
-    if (finalLines.length === 0) {
-      setError("Please enter a product and counted quantity.");
+    if (!Number.isInteger(selectedWarehouseId) || selectedWarehouseId < 1) {
+      setError("Please select a warehouse.");
       return;
     }
 
-    try {
-      await createInventoryCount({
-        warehouseId: warehouse,
-        lines: finalLines,
+    if (enteredRowCount(rows, counts) === 0) {
+      setError("Please enter a counted quantity for at least one product.");
+      return;
+    }
+
+    const nextRowErrors: Record<number, string> = {};
+    const lines: InventoryCountLinePayload[] = [];
+
+    for (const { product, theoreticalQty } of rows) {
+      const rawValue = counts[product.id] ?? "";
+
+      if (rawValue.trim() === "") {
+        continue;
+      }
+
+      const countedQty = parseCount(rawValue);
+
+      if (countedQty === null) {
+        nextRowErrors[product.id] =
+          "Enter a whole number greater than or equal to 0.";
+        continue;
+      }
+
+      const difference = countedQty - theoreticalQty;
+      const justification = (justifications[product.id] ?? "").trim();
+
+      if (difference !== 0 && !justification) {
+        nextRowErrors[product.id] =
+          "A justification is required for a non-zero discrepancy.";
+        continue;
+      }
+
+      lines.push({
+        productId: product.id,
+        countedQty,
+        ...(justification ? { justification } : {}),
       });
-
-      router.push("/inventory-counts");
-    } catch (error) {
-      console.error("CREATE INVENTORY COUNT ERROR:", error);
-      setError("Unable to create inventory count. Please check your data.");
     }
+
+    if (Object.keys(nextRowErrors).length > 0) {
+      setRowErrors(nextRowErrors);
+      setError("Please fix the highlighted products before creating the count.");
+      return;
+    }
+
+    mutation.mutate(lines);
   }
+
+  const dataError =
+    warehousesQuery.isError || productsQuery.isError || stockLevelsQuery.isError;
 
   const inputClass =
-    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition placeholder:text-[#9298b4] focus:border-[#6d5ef0]";
+    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] disabled:cursor-not-allowed disabled:opacity-60";
 
   return (
-    <div className="max-w-lg">
-      <h2 className="mb-5 text-lg font-semibold text-[#0f1535]">
-        Create Inventory Count
-      </h2>
-
-      {/* Warehouse */}
-      <label
-        htmlFor="warehouse-id"
-        className="mb-2 block text-sm font-medium text-[#343b60]"
-      >
-        Warehouse ID
-      </label>
-
-      <input
-        id="warehouse-id"
-        type="number"
-        min="1"
-        className={`${inputClass} mb-4`}
-        placeholder="Warehouse ID"
-        value={warehouseId}
-        onChange={(e) => setWarehouseId(e.target.value)}
-      />
-
-      {/* Product + Quantity */}
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row">
-        <input
-          type="number"
-          min="1"
-          className={`${inputClass} sm:flex-1`}
-          placeholder="Product ID"
-          value={productId}
-          onChange={(e) => setProductId(e.target.value)}
-        />
-
-        <input
-          type="number"
-          min="0"
-          className={`${inputClass} sm:flex-1`}
-          placeholder="Counted Quantity"
-          value={countedQty}
-          onChange={(e) => setCountedQty(e.target.value)}
-        />
-
-        <button
-          type="button"
-          className="rounded-xl border border-[#e9ebf5] px-5 py-3 text-sm font-medium text-[#343b60] transition hover:bg-[#f3f4fb]"
-          onClick={addLine}
+    <form className="space-y-6" onSubmit={handleSubmit}>
+      <div>
+        <label
+          htmlFor="warehouse"
+          className="mb-2 block text-sm font-medium text-[#343b60]"
         >
-          Add
-        </button>
+          Warehouse *
+        </label>
+
+        <select
+          id="warehouse"
+          value={warehouseId}
+          onChange={(event) => {
+            setWarehouseId(event.target.value);
+            setCounts({});
+            setJustifications({});
+            setRowErrors({});
+            setError("");
+          }}
+          className={inputClass}
+          disabled={warehousesQuery.isLoading}
+          required
+        >
+          <option value="">
+            {warehousesQuery.isLoading
+              ? "Loading warehouses..."
+              : "Select a warehouse"}
+          </option>
+
+          {(warehousesQuery.data ?? []).map((warehouse) => (
+            <option key={warehouse.id} value={warehouse.id}>
+              {warehouse.name}
+            </option>
+          ))}
+        </select>
+
+        <p className="mt-2 text-xs text-[#9298b4]">
+          The count compares the quantities you enter with the stock currently
+          recorded for the selected warehouse.
+        </p>
       </div>
 
-      {/* Error */}
-      {error && <p className="mb-3 text-sm text-red-600">{error}</p>}
+      {dataError && (
+        <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <AlertCircle size={18} className="mt-0.5 shrink-0" />
+          <div>
+            <p className="font-semibold">Unable to load inventory data.</p>
+            <p className="mt-1">
+              Check your connection and try again before creating a count.
+            </p>
+            <button
+              type="button"
+              className="mt-3 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+              onClick={() => {
+                void warehousesQuery.refetch();
+                void productsQuery.refetch();
+                void stockLevelsQuery.refetch();
+              }}
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      )}
 
-      {/* Lines */}
-      <div className="mb-4 space-y-2">
-        {lines.map((line, index) => (
-          <div
-            key={index}
-            className="flex items-center justify-between rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-2.5 text-sm text-[#343b60]"
-          >
-            <span>Product #{line.productId}</span>
-            <span className="font-semibold text-[#0f1535]">
-              {line.countedQty}
+      {selectedWarehouseId > 0 && !dataError && (
+        <div className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
+          <div className="flex flex-col gap-4 border-b border-[#e9ebf5] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 className="text-base font-semibold text-[#0f1535]">
+                Products in this warehouse
+              </h3>
+              <p className="mt-1 text-xs text-[#6b7194]">
+                Enter the physical quantity found for each product you counted.
+              </p>
+            </div>
+
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search by name or reference"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] outline-none transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] sm:max-w-xs"
+            />
+          </div>
+
+          {productsQuery.isLoading || stockLevelsQuery.isLoading ? (
+            <div className="space-y-3 p-5">
+              {[0, 1, 2].map((item) => (
+                <div
+                  key={item}
+                  className="h-12 animate-pulse rounded-xl bg-[#eef0f7]"
+                />
+              ))}
+            </div>
+          ) : visibleRows.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+              <PackageSearch size={32} className="text-[#9298b4]" />
+              <p className="text-sm font-medium text-[#343b60]">
+                {rows.length === 0
+                  ? "No products are available."
+                  : "No products match your search."}
+              </p>
+              <p className="text-xs text-[#9298b4]">
+                {rows.length === 0
+                  ? "Add products before creating an inventory count."
+                  : "Try a different name or reference."}
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px]">
+                <thead className="bg-[#f8f8fd]">
+                  <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
+                    <th className="px-5 py-3">Product</th>
+                    <th className="px-5 py-3 text-right">Theoretical</th>
+                    <th className="px-5 py-3">Counted</th>
+                    <th className="px-5 py-3 text-right">Difference</th>
+                    <th className="px-5 py-3">Justification</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {visibleRows.map(({ product, theoreticalQty }) => {
+                    const rawValue = counts[product.id] ?? "";
+                    const counted = parseCount(rawValue);
+                    const hasInput = rawValue.trim() !== "";
+                    const difference =
+                      counted === null ? null : counted - theoreticalQty;
+                    const rowError = rowErrors[product.id];
+
+                    return (
+                      <tr
+                        key={product.id}
+                        className="border-b border-[#f0f1f8] align-top last:border-0"
+                      >
+                        <td className="px-5 py-4">
+                          <p className="text-sm font-semibold text-[#0f1535]">
+                            {product.name}
+                          </p>
+                          <p className="mt-0.5 text-xs text-[#9298b4]">
+                            {product.reference}
+                          </p>
+                        </td>
+
+                        <td className="px-5 py-4 text-right text-sm font-medium text-[#343b60]">
+                          {theoreticalQty}
+                        </td>
+
+                        <td className="px-5 py-4">
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            inputMode="numeric"
+                            value={rawValue}
+                            onChange={(event) =>
+                              updateCount(product.id, event.target.value)
+                            }
+                            placeholder="Not counted"
+                            aria-label={`Counted quantity for ${product.name}`}
+                            className="w-32 rounded-lg border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]"
+                          />
+
+                          {rowError && (
+                            <p className="mt-1 max-w-[220px] text-xs text-red-600">
+                              {rowError}
+                            </p>
+                          )}
+                        </td>
+
+                        <td
+                          className={`px-5 py-4 text-right text-sm font-semibold ${
+                            difference === null
+                              ? "text-[#9298b4]"
+                              : differenceClass(difference)
+                          }`}
+                        >
+                          {difference === null
+                            ? "—"
+                            : formatDifference(difference)}
+                        </td>
+
+                        <td className="px-5 py-4">
+                          {difference !== null && difference !== 0 ? (
+                            <input
+                              type="text"
+                              value={justifications[product.id] ?? ""}
+                              onChange={(event) =>
+                                updateJustification(
+                                  product.id,
+                                  event.target.value,
+                                )
+                              }
+                              placeholder="Explain the discrepancy"
+                              aria-label={`Justification for ${product.name}`}
+                              className="w-56 rounded-lg border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] outline-none transition placeholder:text-[#9298b4] focus:border-[#6d5ef0]"
+                            />
+                          ) : (
+                            <span className="text-sm text-[#9298b4]">
+                              {hasInput ? "Not required" : "—"}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {error && (
+        <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <AlertCircle size={18} className="mt-0.5 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {selectedWarehouseId > 0 && countedRows.length > 0 && !dataError && (
+        <div className="flex flex-col gap-4 rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+            <span className="text-[#6b7194]">
+              <span className="font-semibold text-[#0f1535]">
+                {countedRows.length}
+              </span>{" "}
+              product{countedRows.length === 1 ? "" : "s"} counted
+            </span>
+
+            <span
+              className={
+                discrepancyCount > 0
+                  ? "font-semibold text-amber-600"
+                  : "text-[#6b7194]"
+              }
+            >
+              {discrepancyCount} discrepanc
+              {discrepancyCount === 1 ? "y" : "ies"}
+            </span>
+
+            <span className={differenceClass(netDifference)}>
+              Net difference {formatDifference(netDifference)}
             </span>
           </div>
-        ))}
-      </div>
 
-      {/* Create */}
-      <button
-        type="button"
-        className="rounded-xl bg-[#6d5ef0] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
-        onClick={submit}
-      >
-        Create Count
-      </button>
-    </div>
+          <button
+            type="submit"
+            disabled={mutation.isPending || dataError}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#6d5ef0] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {mutation.isPending ? (
+              "Creating count..."
+            ) : (
+              <>
+                <CheckCircle2 size={17} />
+                Create Count
+              </>
+            )}
+          </button>
+        </div>
+      )}
+    </form>
   );
+}
+
+function enteredRowCount(
+  rows: CountRow[],
+  counts: Record<number, string>,
+): number {
+  return rows.filter(({ product }) => (counts[product.id] ?? "").trim() !== "")
+    .length;
 }

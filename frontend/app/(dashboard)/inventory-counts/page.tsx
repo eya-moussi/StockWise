@@ -10,10 +10,28 @@ import { getInventoryCounts } from "@/lib/api";
 interface InventoryCount {
   id: number;
   status: string;
+  createdAt: string;
   warehouse?: {
     id: number;
     name: string;
   };
+  lines?: Array<{
+    discrepancy: number;
+  }>;
+}
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return date.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
 }
 
 function getStatusStyle(status: string) {
@@ -31,6 +49,7 @@ export default function InventoryCountsPage() {
   const [counts, setCounts] = useState<InventoryCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     async function loadCounts() {
@@ -49,7 +68,7 @@ export default function InventoryCountsPage() {
     }
 
     void loadCounts();
-  }, []);
+  }, [reloadKey]);
 
   if (loading) {
     return (
@@ -66,7 +85,15 @@ export default function InventoryCountsPage() {
     return (
       <div className="mx-auto max-w-7xl">
         <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
-          Failed to load inventory counts.
+          <p className="font-semibold">Failed to load inventory counts.</p>
+          <p className="mt-1">Check your connection and try again.</p>
+          <button
+            type="button"
+            className="mt-4 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+            onClick={() => setReloadKey((key) => key + 1)}
+          >
+            Retry
+          </button>
         </div>
       </div>
     );
@@ -135,50 +162,72 @@ export default function InventoryCountsPage() {
       ) : (
         <div className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[650px]">
+            <table className="w-full min-w-[820px]">
               <thead className="bg-[#f8f8fd]">
                 <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
-                  <th className="px-6 py-4">ID</th>
+                  <th className="px-6 py-4">Date</th>
                   <th className="px-6 py-4">Warehouse</th>
+                  <th className="px-6 py-4">Products</th>
+                  <th className="px-6 py-4">Discrepancies</th>
                   <th className="px-6 py-4">Status</th>
                   <th className="px-6 py-4 text-right">Action</th>
                 </tr>
               </thead>
 
               <tbody>
-                {counts.map((count) => (
-                  <tr
-                    key={count.id}
-                    className="border-b border-[#f0f1f8] last:border-0 hover:bg-[#fafaff]"
-                  >
-                    <td className="px-6 py-4 text-sm text-[#9298b4]">
-                      #{count.id}
-                    </td>
+                {counts.map((count) => {
+                  const discrepancyCount = (count.lines ?? []).filter(
+                    (line) => line.discrepancy !== 0,
+                  ).length;
 
-                    <td className="px-6 py-4 text-sm font-semibold text-[#0f1535]">
-                      {count.warehouse?.name ?? "—"}
-                    </td>
+                  return (
+                    <tr
+                      key={count.id}
+                      className="border-b border-[#f0f1f8] last:border-0 hover:bg-[#fafaff]"
+                    >
+                      <td className="px-6 py-4 text-sm text-[#6b7194]">
+                        {formatDate(count.createdAt)}
+                      </td>
 
-                    <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusStyle(
-                          count.status
-                        )}`}
+                      <td className="px-6 py-4 text-sm font-semibold text-[#0f1535]">
+                        {count.warehouse?.name ?? "Unknown warehouse"}
+                      </td>
+
+                      <td className="px-6 py-4 text-sm text-[#6b7194]">
+                        {count.lines?.length ?? "—"}
+                      </td>
+
+                      <td
+                        className={`px-6 py-4 text-sm font-semibold ${
+                          discrepancyCount > 0
+                            ? "text-amber-600"
+                            : "text-emerald-600"
+                        }`}
                       >
-                        {count.status}
-                      </span>
-                    </td>
+                        {discrepancyCount}
+                      </td>
 
-                    <td className="px-6 py-4 text-right">
-                      <Link
-                        href={`/inventory-counts/${count.id}`}
-                        className="text-sm font-semibold text-[#6d5ef0] transition hover:text-[#5b4ce0]"
-                      >
-                        Open →
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
+                      <td className="px-6 py-4">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusStyle(
+                            count.status,
+                          )}`}
+                        >
+                          {count.status}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-4 text-right">
+                        <Link
+                          href={`/inventory-counts/${count.id}`}
+                          className="text-sm font-semibold text-[#6d5ef0] transition hover:text-[#5b4ce0]"
+                        >
+                          Open →
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

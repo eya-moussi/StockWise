@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
   Req,
@@ -56,18 +57,18 @@ export class InventoryCountsController {
   @Get(':id')
   @Roles('ADMIN', 'STOCK_MANAGER')
   findOne(
-    @Param('id') id: string,
+    @Param('id', ParseIntPipe) id: number,
   ) {
-    return this.inventoryCountsService.findOne(+id);
+    return this.inventoryCountsService.findOne(Number(id));
   }
  @Patch('line/:lineId')
  @Roles('ADMIN', 'STOCK_MANAGER')
 updateLine(
-  @Param('lineId') lineId: string,
+  @Param('lineId', ParseIntPipe) lineId: number,
   @Body() dto: UpdateCountLineDto,
 ) {
  return this.inventoryCountsService.updateLine(
-  +lineId,
+  Number(lineId),
   dto.countedQty,
   dto.justification,
 );
@@ -78,11 +79,11 @@ updateLine(
   'STOCK_MANAGER',
 )
 validate(
-  @Param('id') id: string,
+  @Param('id', ParseIntPipe) id: number,
   @Req() request: AuthenticatedRequest,
 ) {
   return this.inventoryCountsService.validate(
-    +id,
+    Number(id),
     Number(request.user.userId),
   );
 }

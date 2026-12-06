@@ -99,3 +99,7 @@ export async function getDashboardMovements() {
   const response = await api.get("/stock-movements");
   return response.data;
 }
+export async function getDashboardStockLevels() {
+  const response = await api.get("/stock-levels");
+  return response.data;
+}
