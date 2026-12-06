@@ -16,9 +16,9 @@ import {
   getDashboardCategories,
   getDashboardWarehouses,
   getDashboardMovements,
+  getDashboardStockLevels,
 } from "@/lib/api";
 
-// Types des données reçues du backend
 interface ProductResponse {
   data: unknown[];
   total: number;
@@ -37,11 +37,25 @@ interface StockMovement {
   };
 }
 
+interface DashboardStockLevel {
+  quantity: number;
+  warehouse: {
+    id: number;
+    name: string;
+  };
+}
+
 interface DashboardStats {
   products: number;
   categories: number;
   warehouses: number;
   movements: number;
+}
+
+interface WarehouseStock {
+  id: number;
+  name: string;
+  quantity: number;
 }
 
 function formatDate(date: string): string {
@@ -75,6 +89,7 @@ function getMovementLabel(type: string): string {
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentMovements, setRecentMovements] = useState<StockMovement[]>([]);
+  const [stockByWarehouse, setStockByWarehouse] = useState<WarehouseStock[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -87,26 +102,25 @@ export default function DashboardPage() {
         setLoading(true);
         setError(null);
 
-        // Récupération des données depuis lib/api.ts
         const [
           productsResponse,
           categoriesResponse,
           warehousesResponse,
           movementsResponse,
+          stockLevelsResponse,
         ] = await Promise.all([
           getDashboardProducts(),
           getDashboardCategories(),
           getDashboardWarehouses(),
           getDashboardMovements(),
+          getDashboardStockLevels(),
         ]);
 
         if (!active) return;
 
-        // Nombre total de produits (et non la taille de la page)
         const productsData = productsResponse as ProductResponse;
         const productsTotal = productsData.total ?? 0;
 
-        // Vérification des tableaux reçus
         const categories = Array.isArray(categoriesResponse)
           ? categoriesResponse
           : [];
@@ -119,7 +133,30 @@ export default function DashboardPage() {
           ? movementsResponse
           : [];
 
-        // Mise à jour des statistiques
+        const stockLevels: DashboardStockLevel[] = Array.isArray(stockLevelsResponse)
+          ? stockLevelsResponse
+          : [];
+
+        const warehouseTotals = new Map<number, WarehouseStock>();
+
+        // Initialize every warehouse, including warehouses with zero stock.
+        warehouses.forEach((warehouse: { id: number; name: string }) => {
+          warehouseTotals.set(warehouse.id, {
+            id: warehouse.id,
+            name: warehouse.name,
+            quantity: 0,
+          });
+        });
+
+        // Sum stock quantities for each warehouse.
+        stockLevels.forEach((level) => {
+          const warehouse = warehouseTotals.get(level.warehouse.id);
+
+          if (warehouse) {
+            warehouse.quantity += Number(level.quantity) || 0;
+          }
+        });
+
         setStats({
           products: productsTotal,
           categories: categories.length,
@@ -127,8 +164,8 @@ export default function DashboardPage() {
           movements: movements.length,
         });
 
-        // Les mouvements sont triés du plus récent au plus ancien
         setRecentMovements(movements.slice(0, 5));
+        setStockByWarehouse(Array.from(warehouseTotals.values()));
       } catch (err) {
         console.error("Erreur chargement dashboard :", err);
 
@@ -151,7 +188,6 @@ export default function DashboardPage() {
     };
   }, [refreshKey]);
 
-  // Définition des cartes statistiques
   const summaryCards = [
     {
       title: "Total des produits",
@@ -181,7 +217,6 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-
       {/* Welcome section */}
       <section>
         <h1 className="text-2xl font-bold text-[#0f1535]">
@@ -240,9 +275,61 @@ export default function DashboardPage() {
         </section>
       )}
 
+      {/* Stock by warehouse */}
+      <section className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm">
+        <div className="flex items-center gap-3">
+          <div className="rounded-xl bg-[#eeedfc] p-3 text-[#6d5ef0]">
+            <Warehouse size={22} />
+          </div>
+
+          <div>
+            <h2 className="font-semibold text-[#0f1535]">
+              Stock par entrepôt
+            </h2>
+            <p className="mt-1 text-sm text-[#6b7194]">
+              Quantité totale de stock disponible dans chaque entrepôt.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-6">
+          {loading ? (
+            <p className="py-8 text-center text-sm text-[#9a9db5]">
+              Chargement du stock...
+            </p>
+          ) : error ? (
+            <p className="py-8 text-center text-sm text-[#9a9db5]">
+              Stock indisponible pour le moment.
+            </p>
+          ) : stockByWarehouse.length === 0 ? (
+            <p className="py-8 text-center text-sm text-[#9a9db5]">
+              Aucun entrepôt enregistré.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {stockByWarehouse.map((warehouse) => (
+                <div
+                  key={warehouse.id}
+                  className="rounded-xl border border-[#e9ebf5] bg-[#fafaff] p-5"
+                >
+                  <p className="text-sm font-medium text-[#6b7194]">
+                    {warehouse.name}
+                  </p>
+                  <p className="mt-3 text-2xl font-bold text-[#0f1535]">
+                    {warehouse.quantity}
+                  </p>
+                  <p className="mt-1 text-xs text-[#9a9db5]">
+                    Unités en stock
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* Activity section */}
       <section className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm">
-
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-[#eeedfc] p-3 text-[#6d5ef0]">
@@ -253,7 +340,6 @@ export default function DashboardPage() {
               <h2 className="font-semibold text-[#0f1535]">
                 Activité du stock
               </h2>
-
               <p className="mt-1 text-sm text-[#6b7194]">
                 Les cinq derniers mouvements enregistrés.
               </p>
@@ -274,7 +360,6 @@ export default function DashboardPage() {
         </div>
 
         <div className="mt-6">
-
           {loading ? (
             <div className="flex min-h-40 items-center justify-center">
               <p className="text-sm text-[#9a9db5]">
@@ -302,13 +387,11 @@ export default function DashboardPage() {
                 >
                   <div>
                     <p className="text-sm font-semibold text-[#0f1535]">
-                      {movement.product?.name ??
-                        `Produit #${movement.id}`}
+                      {movement.product?.name ?? `Produit #${movement.id}`}
                     </p>
 
                     <p className="mt-1 text-xs text-[#9a9db5]">
-                      {movement.warehouse?.name ??
-                        "Entrepôt non renseigné"}
+                      {movement.warehouse?.name ?? "Entrepôt non renseigné"}
                       {" · "}
                       {formatDate(movement.createdAt)}
                     </p>

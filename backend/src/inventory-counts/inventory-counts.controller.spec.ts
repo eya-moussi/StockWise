@@ -33,7 +33,7 @@ describe('InventoryCountsController', () => {
   });
 
   it('passes the authenticated user ID to inventory-count validation', () => {
-    controller.validate('5', { user: { userId: '23' } });
+    controller.validate(5, { user: { userId: '23' } });
 
     expect(service.validate).toHaveBeenCalledWith(5, 23);
   });
@@ -42,7 +42,7 @@ describe('InventoryCountsController', () => {
     const guard = new RolesGuard(new Reflector());
 
     const canActivate = (
-      handler: (id: string) => unknown,
+      handler: (id: number) => unknown,
       role: RoleName,
     ) =>
       guard.canActivate({
@@ -51,7 +51,7 @@ describe('InventoryCountsController', () => {
         switchToHttp: () => ({ getRequest: () => ({ user: { role } }) }),
       } as unknown as ExecutionContext);
 
-    const readEndpoints: Array<[string, (id: string) => unknown]> = [
+    const readEndpoints: Array<[string, (id: number) => unknown]> = [
       ['list inventory counts', InventoryCountsController.prototype.findAll],
       ['read one inventory count', InventoryCountsController.prototype.findOne],
     ];

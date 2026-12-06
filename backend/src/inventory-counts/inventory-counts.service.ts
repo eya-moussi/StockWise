@@ -17,6 +17,19 @@ export class InventoryCountsService {
     private readonly anomalyDetection: AnomalyDetectionService,
   ) {}
 
+  private normalizeJustification(
+    justification?: string | null,
+  ): string | undefined {
+    const trimmed = justification?.trim();
+    return trimmed ? trimmed : undefined;
+  }
+
+  private assertPositiveId(id: number, label: string): void {
+    if (!Number.isInteger(id) || id < 1) {
+      throw new BadRequestException(`${label} must be a positive integer`);
+    }
+  }
+
   private async lockInventoryCount(
     tx: Prisma.TransactionClient,
     id: number,
@@ -36,6 +49,18 @@ export class InventoryCountsService {
   }
 
   async create(dto: CreateInventoryCountDto) {
+    this.assertPositiveId(dto.warehouseId, 'Warehouse ID');
+
+    for (const line of dto.lines) {
+      this.assertPositiveId(line.productId, 'Product ID');
+
+      if (!Number.isInteger(line.countedQty) || line.countedQty < 0) {
+        throw new BadRequestException(
+          'Counted quantity must be a nonnegative integer',
+        );
+      }
+    }
+
     const productIds = dto.lines.map((line) => line.productId);
 
     if (new Set(productIds).size !== productIds.length) {
@@ -44,12 +69,39 @@ export class InventoryCountsService {
       );
     }
 
-    const stockLevels = await this.prisma.stockLevel.findMany({
-      where: {
-        warehouseId: dto.warehouseId,
-        productId: { in: productIds },
-      },
-    });
+    const [warehouse, products, stockLevels] = await Promise.all([
+      this.prisma.warehouse.findUnique({
+        where: { id: dto.warehouseId },
+        select: { id: true },
+      }),
+      this.prisma.product.findMany({
+        where: { id: { in: productIds } },
+        select: { id: true },
+      }),
+      this.prisma.stockLevel.findMany({
+        where: {
+          warehouseId: dto.warehouseId,
+          productId: { in: productIds },
+        },
+      }),
+    ]);
+
+    if (!warehouse) {
+      throw new BadRequestException(
+        `Warehouse ${dto.warehouseId} does not exist`,
+      );
+    }
+
+    const existingProductIds = new Set(products.map((product) => product.id));
+    const missingProductIds = productIds.filter(
+      (productId) => !existingProductIds.has(productId),
+    );
+
+    if (missingProductIds.length > 0) {
+      throw new BadRequestException(
+        `Product(s) ${missingProductIds.join(', ')} do not exist`,
+      );
+    }
 
     const systemQtyByProductId = new Map<number, number>(
       stockLevels.map((stock): [number, number] => [
@@ -58,43 +110,33 @@ export class InventoryCountsService {
       ]),
     );
 
-    const missingProductIds = productIds.filter(
-      (productId) => !systemQtyByProductId.has(productId),
-    );
+    const lines = dto.lines.map((line) => {
+      const systemQty = systemQtyByProductId.get(line.productId) ?? 0;
+      const discrepancy = line.countedQty - systemQty;
+      const justification = this.normalizeJustification(line.justification);
 
-    if (missingProductIds.length > 0) {
-      throw new BadRequestException(
-        `No stock level found for product(s) ${missingProductIds.join(', ')} in warehouse ${dto.warehouseId}`,
-      );
-    }
+      if (discrepancy !== 0 && !justification) {
+        throw new BadRequestException(
+          `Justification is required for a non-zero discrepancy (product ${line.productId})`,
+        );
+      }
 
-    const inventoryCount = await this.prisma.inventoryCount.create({
-      data: {
-        warehouseId: dto.warehouseId,
-
-        lines: {
-          create: dto.lines.map((line) => {
-            const systemQty = systemQtyByProductId.get(line.productId)!;
-
-            return {
-              productId: line.productId,
-
-              systemQty,
-
-              countedQty: line.countedQty,
-
-              discrepancy: line.countedQty - systemQty,
-            };
-          }),
-        },
-      },
-
-      include: {
-        lines: true,
-      },
+      return {
+        productId: line.productId,
+        systemQty,
+        countedQty: line.countedQty,
+        discrepancy,
+        ...(justification ? { justification } : {}),
+      };
     });
 
-    return inventoryCount;
+    return this.prisma.inventoryCount.create({
+      data: {
+        warehouseId: dto.warehouseId,
+        lines: { create: lines },
+      },
+      include: { lines: true },
+    });
   }
   async findAll() {
     return this.prisma.inventoryCount.findMany({
@@ -110,7 +152,9 @@ export class InventoryCountsService {
   }
 
   async findOne(id: number) {
-    return this.prisma.inventoryCount.findUnique({
+    this.assertPositiveId(id, 'Inventory count ID');
+
+    const inventoryCount = await this.prisma.inventoryCount.findUnique({
       where: {
         id,
       },
@@ -125,13 +169,24 @@ export class InventoryCountsService {
         },
       },
     });
+
+    if (!inventoryCount) {
+      throw new NotFoundException('Inventory count not found');
+    }
+
+    return inventoryCount;
   }
   async updateLine(lineId: number, countedQty: number, justification?: string) {
+    this.assertPositiveId(lineId, 'Inventory count line ID');
+
     if (!Number.isInteger(countedQty) || countedQty < 0) {
       throw new BadRequestException(
         'Counted quantity must be a nonnegative integer',
       );
     }
+
+    const normalizedJustification =
+      this.normalizeJustification(justification);
 
     return this.prisma.$transaction(async (tx) => {
       const line = await tx.inventoryCountLine.findUnique({
@@ -170,7 +225,7 @@ export class InventoryCountsService {
 
       const discrepancy = countedQty - freshLine.systemQty;
 
-      if (discrepancy !== 0 && !justification) {
+      if (discrepancy !== 0 && !normalizedJustification) {
         throw new BadRequestException(
           'Justification is required for discrepancy',
         );
@@ -183,12 +238,18 @@ export class InventoryCountsService {
         data: {
           countedQty,
           discrepancy,
-          justification,
+          justification: normalizedJustification ?? null,
         },
       });
     });
   }
   async validate(id: number, createdById: number) {
+    this.assertPositiveId(id, 'Inventory count ID');
+
+    if (!Number.isInteger(createdById) || createdById < 1) {
+      throw new BadRequestException('Invalid user ID');
+    }
+
     const count = await this.prisma.inventoryCount.findUnique({
       where: {
         id,
@@ -246,10 +307,20 @@ export class InventoryCountsService {
         throw new NotFoundException('Inventory count not found');
       }
 
+      const justificationsByLineId = new Map<number, string>();
+
       for (const line of freshCount.lines) {
-        if (line.discrepancy !== 0 && !line.justification) {
+        if (line.discrepancy === 0) {
+          continue;
+        }
+
+        const justification = this.normalizeJustification(line.justification);
+
+        if (!justification) {
           throw new BadRequestException('Missing justification');
         }
+
+        justificationsByLineId.set(line.id, justification);
       }
 
       for (const line of freshCount.lines) {
@@ -304,7 +375,7 @@ export class InventoryCountsService {
 
             reference: `Inventory count #${id}`,
 
-            reason: line.justification,
+            reason: justificationsByLineId.get(line.id),
 
             productId: line.productId,
 
