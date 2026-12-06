@@ -1,3 +1,4 @@
+
 import axios from "axios";
 
 function resolveApiBaseUrl(): string {
@@ -49,3 +50,57 @@ api.interceptors.response.use(
 );
 
 export default api;
+
+type ApiData = Record<string, unknown>;
+
+export async function getInventoryCounts() {
+  const response = await api.get("/inventory-counts");
+  return response.data;
+}
+
+export async function getInventoryCount(id: number) {
+  const response = await api.get(`/inventory-counts/${id}`);
+  return response.data;
+}
+
+export async function createInventoryCount(data: ApiData) {
+  const response = await api.post("/inventory-counts", data);
+  return response.data;
+}
+
+export async function updateCountLine(lineId: number, data: ApiData) {
+  const response = await api.patch(`/inventory-counts/line/${lineId}`, data);
+  return response.data;
+}
+
+export async function validateInventoryCount(id: number) {
+  const response = await api.patch(`/inventory-counts/${id}/validate`);
+  return response.data;
+}
+
+export async function getDashboardProducts() {
+  const response = await api.get("/products", {
+    params: { page: 1, limit: 1 },
+  });
+  return response.data;
+}
+
+export async function getDashboardCategories() {
+  const response = await api.get("/product-categories");
+  return response.data;
+}
+
+export async function getDashboardWarehouses() {
+  const response = await api.get("/warehouses");
+  return response.data;
+}
+
+export async function getDashboardMovements() {
+  const response = await api.get("/stock-movements");
+  return response.data;
+}
+
+export async function getDashboardStockLevels() {
+  const response = await api.get("/stock-levels");
+  return response.data;
+}
