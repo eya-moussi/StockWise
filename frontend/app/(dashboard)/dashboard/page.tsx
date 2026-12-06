@@ -16,7 +16,7 @@ import {
   getDashboardCategories,
   getDashboardWarehouses,
   getDashboardMovements,
-} from "@/lib/api";
+} from "@/services/dashboard";
 
 // Types des données reçues du backend
 interface ProductResponse {

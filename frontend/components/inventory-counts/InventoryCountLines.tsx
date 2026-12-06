@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { updateCountLine } from "@/lib/api";
+import { updateCountLine } from "@/services/inventory-counts";
 import RoleGate from "@/components/RoleGate";
 
 export interface InventoryCountLine {
@@ -110,6 +110,7 @@ function LineItem({
             value={justification}
             onChange={(e) => setJustification(e.target.value)}
             placeholder="Justification"
+            maxLength={500}
           />
 
           <button

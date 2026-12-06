@@ -15,10 +15,12 @@ jest.setTimeout(20000);
 type MovementResponse = {
   id: number;
   type: string;
+  direction: string;
   quantity: number;
   productId: number;
   warehouseId: number;
-  reference: string | null;
+  reference: string;
+  externalReference: string | null;
 };
 
 describe('Stock movement return traceability (e2e)', () => {
@@ -59,9 +61,9 @@ describe('Stock movement return traceability (e2e)', () => {
     return response.body as MovementResponse[];
   }
 
-  async function countMovements(reference: string): Promise<number> {
+  async function countMovements(externalReference: string): Promise<number> {
     return prisma.stockMovement.count({
-      where: { reference, productId, warehouseId },
+      where: { externalReference, productId, warehouseId },
     });
   }
 
@@ -103,7 +105,7 @@ describe('Stock movement return traceability (e2e)', () => {
 
   it('persists RETURN_CLIENT and increases stock', async () => {
     await resetStock(10);
-    const reference = `return-client-${randomUUID()}`;
+    const externalReference = `return-client-${randomUUID()}`;
 
     const response = await request(app.getHttpServer())
       .post('/api/v1/stock-movements/return')
@@ -113,17 +115,19 @@ describe('Stock movement return traceability (e2e)', () => {
         quantity: 3,
         productId,
         warehouseId,
-        reference,
+        externalReference,
       })
       .expect(201);
 
     expect(response.body).toMatchObject({
       type: 'RETURN_CLIENT',
+      direction: 'IN',
       quantity: 3,
       productId,
       warehouseId,
-      reference,
+      externalReference,
     });
+    expect(response.body.reference.startsWith('RCL-')).toBe(true);
     expect(await readStock()).toBe(13);
     expect(await getHistory()).toEqual(
       expect.arrayContaining([
@@ -137,7 +141,7 @@ describe('Stock movement return traceability (e2e)', () => {
 
   it('persists RETURN_SUPPLIER and decreases stock', async () => {
     await resetStock(10);
-    const reference = `return-supplier-${randomUUID()}`;
+    const externalReference = `return-supplier-${randomUUID()}`;
 
     const response = await request(app.getHttpServer())
       .post('/api/v1/stock-movements/return')
@@ -147,17 +151,19 @@ describe('Stock movement return traceability (e2e)', () => {
         quantity: 3,
         productId,
         warehouseId,
-        reference,
+        externalReference,
       })
       .expect(201);
 
     expect(response.body).toMatchObject({
       type: 'RETURN_SUPPLIER',
+      direction: 'OUT',
       quantity: 3,
       productId,
       warehouseId,
-      reference,
+      externalReference,
     });
+    expect(response.body.reference.startsWith('RFS-')).toBe(true);
     expect(await readStock()).toBe(7);
     expect(await getHistory()).toEqual(
       expect.arrayContaining([
@@ -171,7 +177,7 @@ describe('Stock movement return traceability (e2e)', () => {
 
   it('rejects an insufficient supplier return without creating a movement', async () => {
     await resetStock(2);
-    const reference = `return-supplier-insufficient-${randomUUID()}`;
+    const externalReference = `return-supplier-insufficient-${randomUUID()}`;
 
     await request(app.getHttpServer())
       .post('/api/v1/stock-movements/return')
@@ -181,23 +187,23 @@ describe('Stock movement return traceability (e2e)', () => {
         quantity: 3,
         productId,
         warehouseId,
-        reference,
+        externalReference,
       })
       .expect(400);
 
     expect(await readStock()).toBe(2);
-    expect(await countMovements(reference)).toBe(0);
+    expect(await countMovements(externalReference)).toBe(0);
   });
 
   it('prevents concurrent supplier returns from overdrawing stock', async () => {
     await resetStock(5);
-    const reference = `return-supplier-concurrent-${randomUUID()}`;
+    const externalReference = `return-supplier-concurrent-${randomUUID()}`;
     const body = {
       type: 'RETURN_SUPPLIER',
       quantity: 5,
       productId,
       warehouseId,
-      reference,
+      externalReference,
     };
 
     const results = await Promise.all([
@@ -217,18 +223,18 @@ describe('Stock movement return traceability (e2e)', () => {
       'RETURN_SUPPLIER',
     );
     expect(await readStock()).toBe(0);
-    expect(await countMovements(reference)).toBe(1);
+    expect(await countMovements(externalReference)).toBe(1);
   });
 
   it('preserves the existing concurrent OUT stock guard', async () => {
     await resetStock(5);
-    const reference = `out-concurrent-${randomUUID()}`;
+    const externalReference = `out-concurrent-${randomUUID()}`;
     const body = {
       type: 'OUT',
       quantity: 5,
       productId,
       warehouseId,
-      reference,
+      externalReference,
     };
 
     const results = await Promise.all([
@@ -248,6 +254,6 @@ describe('Stock movement return traceability (e2e)', () => {
       'OUT',
     );
     expect(await readStock()).toBe(0);
-    expect(await countMovements(reference)).toBe(1);
+    expect(await countMovements(externalReference)).toBe(1);
   });
 });

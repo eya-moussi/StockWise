@@ -25,6 +25,7 @@ export interface AlertMovement {
   reference: string | null;
   reason: string | null;
   createdAt: string;
+  createdById: number | null;
   product: {
     id: number;
     name: string;

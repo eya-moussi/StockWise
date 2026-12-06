@@ -2,6 +2,7 @@ import {
   IsArray,
   IsOptional,
   IsString,
+  MaxLength,
   ValidateNested,
 } from "class-validator";
 
@@ -12,6 +13,7 @@ class JustificationDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   justification?: string;
 }
 

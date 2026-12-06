@@ -96,6 +96,7 @@ describe('AlertsService', () => {
     prisma.alert.findUnique.mockResolvedValue({
       id: 7,
       status: AlertStatus.TO_VERIFY,
+      movement: { createdById: 3 },
     });
     prisma.alert.update.mockResolvedValue({ id: 7 });
 
@@ -114,6 +115,25 @@ describe('AlertsService', () => {
       processedById: 12,
     });
     expect(call.data.processedAt).toBeInstanceOf(Date);
+  });
+
+  it('rejects a review from the creator of the movement', async () => {
+    prisma.alert.findUnique.mockResolvedValue({
+      id: 7,
+      status: AlertStatus.TO_VERIFY,
+      movement: { createdById: 12 },
+    });
+
+    await expect(
+      service.review(
+        7,
+        { status: AlertStatus.NORMAL, comment: 'Auto-validation' },
+        12,
+      ),
+    ).rejects.toThrow(
+      'You cannot review an alert for a stock movement you created',
+    );
+    expect(prisma.alert.update).not.toHaveBeenCalled();
   });
 
   it('rejects an unknown alert', async () => {

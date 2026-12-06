@@ -11,7 +11,9 @@ import {
 } from "lucide-react";
 
 import {
+  getServerUserIdSnapshot,
   getServerUserRoleSnapshot,
+  getUserIdSnapshot,
   getUserRoleSnapshot,
   subscribeToAuthChanges,
 } from "@/lib/auth";
@@ -22,6 +24,9 @@ import {
   type AlertStatus,
   type ReviewStatus,
 } from "@/services/alerts";
+import Pagination from "@/components/Pagination";
+
+const PAGE_SIZE = 10;
 
 const statusLabels: Record<AlertStatus, string> = {
   TO_VERIFY: "À vérifier",
@@ -54,12 +59,18 @@ export default function AlertsPage() {
     getUserRoleSnapshot,
     getServerUserRoleSnapshot
   );
+  const userId = useSyncExternalStore(
+    subscribeToAuthChanges,
+    getUserIdSnapshot,
+    getServerUserIdSnapshot
+  );
 
   const [status, setStatus] = useState<AlertStatus | "">("");
   const [productId, setProductId] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [comments, setComments] = useState<Record<number, string>>({});
+  const [page, setPage] = useState(1);
 
   const queryClient = useQueryClient();
   const parsedProductId = Number(productId);
@@ -78,6 +89,13 @@ export default function AlertsPage() {
     queryKey: ["alerts", filters],
     queryFn: () => alertsService.getAll(filters),
   });
+
+  const totalPages = Math.max(1, Math.ceil(alerts.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginatedAlerts = alerts.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
 
   const reviewMutation = useMutation({
     mutationFn: ({
@@ -109,6 +127,7 @@ export default function AlertsPage() {
     setProductId("");
     setFrom("");
     setTo("");
+    setPage(1);
   }
 
   const fieldClass =
@@ -140,9 +159,10 @@ export default function AlertsPage() {
             </label>
             <select
               value={status}
-              onChange={(event) =>
-                setStatus(event.target.value as AlertStatus | "")
-              }
+              onChange={(event) => {
+                setStatus(event.target.value as AlertStatus | "");
+                setPage(1);
+              }}
               className={fieldClass}
             >
               <option value="">Tous</option>
@@ -161,7 +181,10 @@ export default function AlertsPage() {
               min={1}
               placeholder="Ex. 4"
               value={productId}
-              onChange={(event) => setProductId(event.target.value)}
+              onChange={(event) => {
+                setProductId(event.target.value);
+                setPage(1);
+              }}
               className={fieldClass}
             />
           </div>
@@ -173,7 +196,10 @@ export default function AlertsPage() {
             <input
               type="datetime-local"
               value={from}
-              onChange={(event) => setFrom(event.target.value)}
+              onChange={(event) => {
+                setFrom(event.target.value);
+                setPage(1);
+              }}
               className={fieldClass}
             />
           </div>
@@ -185,7 +211,10 @@ export default function AlertsPage() {
             <input
               type="datetime-local"
               value={to}
-              onChange={(event) => setTo(event.target.value)}
+              onChange={(event) => {
+                setTo(event.target.value);
+                setPage(1);
+              }}
               className={fieldClass}
             />
           </div>
@@ -216,7 +245,7 @@ export default function AlertsPage() {
         </div>
       ) : (
         <div className="space-y-5">
-          {alerts.map((alert: Alert) => (
+          {paginatedAlerts.map((alert: Alert) => (
             <article
               key={alert.id}
               className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm"
@@ -320,61 +349,84 @@ export default function AlertsPage() {
               </details>
 
               {alert.status === "TO_VERIFY" && canReview ? (
-                <div className="mt-5 border-t border-[#e9ebf5] pt-5">
-                  <label className="mb-1.5 block text-sm text-[#343b60]">
-                    Commentaire d&apos;examen
-                  </label>
-                  <textarea
-                    rows={2}
-                    maxLength={1000}
-                    placeholder="Expliquez votre décision"
-                    value={comments[alert.id] ?? ""}
-                    onChange={(event) =>
-                      setComments((current) => ({
-                        ...current,
-                        [alert.id]: event.target.value,
-                      }))
-                    }
-                    className={fieldClass}
-                  />
-
-                  <div className="mt-3 flex flex-wrap gap-3">
-                    <button
-                      onClick={() => submitReview(alert.id, "CONFIRMED")}
-                      disabled={
-                        !(comments[alert.id] ?? "").trim() ||
-                        reviewMutation.isPending
-                      }
-                      className="inline-flex items-center gap-2 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <XCircle size={16} />
-                      Confirmer l&apos;anomalie
-                    </button>
-
-                    <button
-                      onClick={() => submitReview(alert.id, "NORMAL")}
-                      disabled={
-                        !(comments[alert.id] ?? "").trim() ||
-                        reviewMutation.isPending
-                      }
-                      className="inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-600 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <CheckCircle2 size={16} />
-                      Classer comme normale
-                    </button>
-                  </div>
-
-                  {reviewMutation.isError &&
-                  reviewMutation.variables?.id === alert.id ? (
-                    <p className="mt-3 flex items-center gap-2 text-sm text-red-600">
-                      <Clock3 size={15} />
-                      La décision n&apos;a pas pu être enregistrée.
+                userId !== null &&
+                alert.movement.createdById === userId ? (
+                  <div className="mt-5 rounded-xl border border-amber-100 bg-amber-50 p-4 text-sm text-amber-700">
+                    <p className="flex items-center gap-2 font-medium">
+                      <ShieldAlert size={16} />
+                      Validation impossible
                     </p>
-                  ) : null}
-                </div>
+                    <p className="mt-1">
+                      Vous ne pouvez pas traiter une alerte liée à un mouvement
+                      que vous avez créé. Un autre administrateur ou
+                      gestionnaire doit la traiter.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="mt-5 border-t border-[#e9ebf5] pt-5">
+                    <label className="mb-1.5 block text-sm text-[#343b60]">
+                      Commentaire d&apos;examen
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={1000}
+                      placeholder="Expliquez votre décision"
+                      value={comments[alert.id] ?? ""}
+                      onChange={(event) =>
+                        setComments((current) => ({
+                          ...current,
+                          [alert.id]: event.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+
+                    <div className="mt-3 flex flex-wrap gap-3">
+                      <button
+                        onClick={() => submitReview(alert.id, "CONFIRMED")}
+                        disabled={
+                          !(comments[alert.id] ?? "").trim() ||
+                          reviewMutation.isPending
+                        }
+                        className="inline-flex items-center gap-2 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <XCircle size={16} />
+                        Confirmer l&apos;anomalie
+                      </button>
+
+                      <button
+                        onClick={() => submitReview(alert.id, "NORMAL")}
+                        disabled={
+                          !(comments[alert.id] ?? "").trim() ||
+                          reviewMutation.isPending
+                        }
+                        className="inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-600 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <CheckCircle2 size={16} />
+                        Classer comme normale
+                      </button>
+                    </div>
+
+                    {reviewMutation.isError &&
+                    reviewMutation.variables?.id === alert.id ? (
+                      <p className="mt-3 flex items-center gap-2 text-sm text-red-600">
+                        <Clock3 size={15} />
+                        La décision n&apos;a pas pu être enregistrée.
+                      </p>
+                    ) : null}
+                  </div>
+                )
               ) : null}
             </article>
           ))}
+
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            totalItems={alerts.length}
+            itemLabel="alerte(s)"
+            onPageChange={setPage}
+          />
         </div>
       )}
     </div>

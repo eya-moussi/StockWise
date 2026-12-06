@@ -83,8 +83,17 @@ export function getUserRoleSnapshot(): UserRole | null {
   return getUserRole();
 }
 
+// Lecture de l'identifiant côté navigateur
+export function getUserIdSnapshot(): number | null {
+  return getUserId();
+}
+
 // Valeur initiale côté serveur
 export function getServerUserRoleSnapshot(): UserRole | null {
+  return null;
+}
+
+export function getServerUserIdSnapshot(): number | null {
   return null;
 }
 

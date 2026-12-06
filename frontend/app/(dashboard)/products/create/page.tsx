@@ -116,6 +116,7 @@ export default function CreateProductPage() {
               value={reference}
               onChange={(event) => setReference(event.target.value)}
               placeholder="Ex. PRD-001"
+              maxLength={50}
               className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]"
               required
             />
@@ -134,6 +135,7 @@ export default function CreateProductPage() {
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder="Ex. Clavier sans fil"
+              maxLength={150}
               className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]"
               required
             />

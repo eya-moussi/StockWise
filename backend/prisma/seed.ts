@@ -1,4 +1,5 @@
 import {
+  MovementDirection,
   PrismaClient,
   RoleName,
   WarehouseType,
@@ -552,6 +553,7 @@ async function main() {
         data: {
           reference: inReference,
           type: StockMovementType.IN,
+          direction: MovementDirection.IN,
           quantity: initialQuantity,
           productId,
           warehouseId,
@@ -574,6 +576,7 @@ async function main() {
           data: {
             reference: outReference,
             type: StockMovementType.OUT,
+            direction: MovementDirection.OUT,
             quantity: outs[index],
             productId,
             warehouseId,

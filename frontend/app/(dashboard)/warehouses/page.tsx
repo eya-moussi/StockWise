@@ -10,6 +10,7 @@ import {
   Pencil,
   Trash2,
   X,
+  MapPin,
   Warehouse as WarehouseIcon,
 } from "lucide-react";
 
@@ -19,6 +20,9 @@ import {
   WarehouseType,
 } from "@/services/warehouses";
 import RoleGate from "@/components/RoleGate";
+import Pagination from "@/components/Pagination";
+
+const PAGE_SIZE = 10;
 
 type WarehouseForm = {
   name: string;
@@ -55,6 +59,7 @@ export default function WarehousesPage() {
   const [pageError, setPageError] = useState("");
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [page, setPage] = useState(1);
 
   const {
     data: warehouses = [],
@@ -79,6 +84,16 @@ export default function WarehousesPage() {
           .includes(normalizedSearch)
     );
   }, [warehouses, search]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredWarehouses.length / PAGE_SIZE),
+  );
+  const currentPage = Math.min(page, totalPages);
+  const paginatedWarehouses = filteredWarehouses.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
 
   function openEdit(warehouse: Warehouse) {
     setEditingWarehouse(warehouse);
@@ -315,7 +330,10 @@ export default function WarehousesPage() {
         <Search size={19} className="shrink-0 text-[#9298b4]" />
         <input
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(1);
+          }}
           placeholder="Rechercher un entrepôt..."
           className="w-full bg-transparent text-sm text-[#0f1535] outline-none placeholder:text-[#9298b4]"
         />
@@ -353,7 +371,7 @@ export default function WarehousesPage() {
                   </td>
                 </tr>
               ) : (
-                filteredWarehouses.map((warehouse) => (
+                paginatedWarehouses.map((warehouse) => (
                   <tr
                     key={warehouse.id}
                     className="border-b border-[#f0f1f8] last:border-0 hover:bg-[#fafaff]"
@@ -382,6 +400,14 @@ export default function WarehousesPage() {
 
                     <td className="px-6 py-4">
                       <div className="flex justify-end gap-2">
+                        <Link
+                          href={`/warehouses/${warehouse.id}/locations`}
+                          title="Gérer les emplacements"
+                          className="rounded-lg p-2 text-[#6b7194] transition hover:bg-[#f3f4fb] hover:text-[#6d5ef0]"
+                        >
+                          <MapPin size={17} />
+                        </Link>
+
                         <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
                         <button
                           type="button"
@@ -415,12 +441,17 @@ export default function WarehousesPage() {
       </div>
 
       {/* Nombre de résultats */}
-      <div className="mt-5 flex items-center justify-between">
-        <p className="text-sm text-[#6b7194]">
-          {filteredWarehouses.length} entrepôt(s) affiché(s)
-          {search.trim() && ` sur ${warehouses.length}`}
-        </p>
-      </div>
+      <Pagination
+        page={currentPage}
+        totalPages={totalPages}
+        totalItems={filteredWarehouses.length}
+        itemLabel={
+          search.trim()
+            ? `entrepôt(s) affiché(s) sur ${warehouses.length}`
+            : "entrepôt(s)"
+        }
+        onPageChange={setPage}
+      />
     </div>
   );
 }

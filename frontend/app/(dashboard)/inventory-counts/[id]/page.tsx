@@ -7,7 +7,7 @@ import { ClipboardList } from "lucide-react";
 import {
   getInventoryCount,
   validateInventoryCount,
-} from "@/lib/api";
+} from "@/services/inventory-counts";
 import InventoryCountLines, {
   type InventoryCountLine,
 } from "@/components/inventory-counts/InventoryCountLines";

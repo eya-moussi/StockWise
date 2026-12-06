@@ -2,6 +2,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  MaxLength,
   Min,
 } from 'class-validator';
 
@@ -15,6 +16,7 @@ export class UpdateCountLineDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   justification?: string;
 
 }

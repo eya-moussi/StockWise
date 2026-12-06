@@ -4,25 +4,34 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 
+import {
+  MovementDirection as PrismaMovementDirection,
+  Prisma,
+  StockMovementType as PrismaStockMovementType,
+} from '@prisma/client';
+
 import { CreateTransferDto } from './dto/create-transfer.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateReturnDto, ReturnType } from './dto/create-return.dto';
 import { CreateCorrectionDto } from './dto/create-correction.dto';
+import { MovementDirection } from './dto/movement-direction.enum';
 import {
   CreateStockMovementDto,
   StockMovementType,
 } from './dto/create-stock-movement.dto';
 import { QueryStockMovementDto } from './dto/query-stock-movement.dto';
 import { AnomalyDetectionService } from '../anomaly-detection/anomaly-detection.service';
+import { nextMovementReference } from './movement-reference.util';
 
-import { StockMovementType as PrismaStockMovementType } from '@prisma/client';
-
-type StockMovementInput = {
+type CreateSingleMovementParams = {
   productId: number;
   warehouseId: number;
   quantity: number;
+  type: PrismaStockMovementType;
+  direction: PrismaMovementDirection;
+  createdById: number;
   locationId?: number;
-  reference?: string;
+  externalReference?: string;
   reason?: string;
 };
 
@@ -41,125 +50,96 @@ export class StockMovementsService {
       throw new BadRequestException('Only IN and OUT movements are allowed');
     }
 
-    const type =
-      dto.type === StockMovementType.IN
-        ? PrismaStockMovementType.IN
-        : PrismaStockMovementType.OUT;
+    const isIn = dto.type === StockMovementType.IN;
 
-    return this.createMovement(dto, type, createdById);
+    return this.createSingleMovement({
+      productId: dto.productId,
+      warehouseId: dto.warehouseId,
+      locationId: dto.locationId,
+      quantity: dto.quantity,
+      externalReference: dto.externalReference,
+      type: isIn ? PrismaStockMovementType.IN : PrismaStockMovementType.OUT,
+      direction: isIn
+        ? PrismaMovementDirection.IN
+        : PrismaMovementDirection.OUT,
+      createdById,
+    });
   }
 
   async createCorrection(dto: CreateCorrectionDto, createdById: number) {
-    return this.createMovement(
-      dto,
-      PrismaStockMovementType.CORRECTION,
+    return this.createSingleMovement({
+      productId: dto.productId,
+      warehouseId: dto.warehouseId,
+      quantity: dto.quantity,
+      externalReference: dto.externalReference,
+      reason: dto.reason,
+      type: PrismaStockMovementType.CORRECTION,
+      direction:
+        dto.direction === MovementDirection.OUT
+          ? PrismaMovementDirection.OUT
+          : PrismaMovementDirection.IN,
       createdById,
-    );
+    });
   }
 
   async createReturn(dto: CreateReturnDto, createdById: number) {
-    const type =
-      dto.type === ReturnType.RETURN_CLIENT
-        ? PrismaStockMovementType.RETURN_CLIENT
-        : PrismaStockMovementType.RETURN_SUPPLIER;
-    const stockEffectType =
-      dto.type === ReturnType.RETURN_CLIENT
-        ? PrismaStockMovementType.IN
-        : PrismaStockMovementType.OUT;
+    const isClient = dto.type === ReturnType.RETURN_CLIENT;
 
-    return this.createMovement(dto, type, createdById, stockEffectType);
+    return this.createSingleMovement({
+      productId: dto.productId,
+      warehouseId: dto.warehouseId,
+      quantity: dto.quantity,
+      externalReference: dto.externalReference,
+      type: isClient
+        ? PrismaStockMovementType.RETURN_CLIENT
+        : PrismaStockMovementType.RETURN_SUPPLIER,
+      direction: isClient
+        ? PrismaMovementDirection.IN
+        : PrismaMovementDirection.OUT,
+      createdById,
+    });
   }
 
-  private async createMovement(
-    input: StockMovementInput,
-    type: PrismaStockMovementType,
-    createdById: number,
-    stockEffectType: PrismaStockMovementType = type,
-  ) {
-    const { productId, warehouseId, locationId, quantity, reference, reason } =
-      input;
+  private async createSingleMovement(params: CreateSingleMovementParams) {
+    const {
+      productId,
+      warehouseId,
+      locationId,
+      quantity,
+      type,
+      direction,
+      externalReference,
+      reason,
+      createdById,
+    } = params;
 
-    const isCorrection = stockEffectType === PrismaStockMovementType.CORRECTION;
-    if (
-      !Number.isInteger(quantity) ||
-      (isCorrection ? quantity === 0 : quantity <= 0)
-    ) {
-      throw new BadRequestException(
-        isCorrection
-          ? 'Correction quantity must be a non-zero integer'
-          : 'Quantity must be a positive integer',
-      );
+    if (!Number.isInteger(quantity) || quantity <= 0) {
+      throw new BadRequestException('Quantity must be a positive integer');
     }
 
-    const product = await this.prisma.product.findUnique({
-      where: { id: productId },
-    });
-    if (!product) {
-      throw new NotFoundException('Product not found');
-    }
-
-    const warehouse = await this.prisma.warehouse.findUnique({
-      where: { id: warehouseId },
-    });
-    if (!warehouse) {
-      throw new NotFoundException('Warehouse not found');
-    }
-
-    if (locationId !== undefined) {
-      const location = await this.prisma.location.findFirst({
-        where: { id: locationId, warehouseId },
-      });
-      if (!location) {
-        throw new NotFoundException('Location not found in this warehouse');
-      }
-    }
+    await this.assertReferencesExist(productId, warehouseId, locationId);
 
     const movement = await this.prisma.$transaction(async (tx) => {
-      const decrementStock =
-        stockEffectType === PrismaStockMovementType.OUT ||
-        (isCorrection && quantity < 0);
-      const amount = Math.abs(quantity);
+      const reference = await nextMovementReference(tx, type);
 
-      if (decrementStock) {
-        const result = await tx.stockLevel.updateMany({
-          where: {
-            productId,
-            warehouseId,
-            quantity: { gte: amount },
-          },
-          data: {
-            quantity: { decrement: amount },
-          },
-        });
-
-        if (result.count !== 1) {
-          throw new BadRequestException('Insufficient stock');
-        }
-      } else {
-        await tx.stockLevel.upsert({
-          where: {
-            productId_warehouseId: { productId, warehouseId },
-          },
-          update: {
-            quantity: { increment: amount },
-          },
-          create: {
-            productId,
-            warehouseId,
-            quantity: amount,
-          },
-        });
-      }
+      await this.applyStockEffect(tx, {
+        productId,
+        warehouseId,
+        quantity,
+        direction,
+      });
 
       return tx.stockMovement.create({
         data: {
           type,
+          direction,
           quantity,
+          reference,
+          externalReference,
+          reason,
           productId,
           warehouseId,
           locationId,
-          reference,
-          reason,
           createdById,
         },
       });
@@ -188,57 +168,51 @@ export class StockMovementsService {
       );
     }
 
+    await this.assertReferencesExist(dto.productId, dto.fromWarehouseId);
+    await this.assertReferencesExist(dto.productId, dto.toWarehouseId);
+
     const result = await this.prisma.$transaction(async (tx) => {
-      const sourceUpdate = await tx.stockLevel.updateMany({
-        where: {
-          productId: dto.productId,
-          warehouseId: dto.fromWarehouseId,
-          quantity: { gte: dto.quantity },
-        },
-        data: {
-          quantity: { decrement: dto.quantity },
-        },
-      });
+      const baseReference = await nextMovementReference(
+        tx,
+        PrismaStockMovementType.TRANSFER,
+      );
 
-      if (sourceUpdate.count !== 1) {
-        throw new BadRequestException('Insufficient stock');
-      }
-
-      await tx.stockLevel.upsert({
-        where: {
-          productId_warehouseId: {
-            productId: dto.productId,
-            warehouseId: dto.toWarehouseId,
-          },
-        },
-        update: {
-          quantity: { increment: dto.quantity },
-        },
-        create: {
-          productId: dto.productId,
-          warehouseId: dto.toWarehouseId,
-          quantity: dto.quantity,
-        },
+      await this.applyStockEffect(tx, {
+        productId: dto.productId,
+        warehouseId: dto.fromWarehouseId,
+        quantity: dto.quantity,
+        direction: PrismaMovementDirection.OUT,
       });
 
       const outMovement = await tx.stockMovement.create({
         data: {
           type: PrismaStockMovementType.TRANSFER,
+          direction: PrismaMovementDirection.OUT,
           quantity: dto.quantity,
+          reference: `${baseReference}-OUT`,
+          externalReference: dto.externalReference,
           productId: dto.productId,
           warehouseId: dto.fromWarehouseId,
-          reference: dto.reference,
           createdById,
         },
+      });
+
+      await this.applyStockEffect(tx, {
+        productId: dto.productId,
+        warehouseId: dto.toWarehouseId,
+        quantity: dto.quantity,
+        direction: PrismaMovementDirection.IN,
       });
 
       const inMovement = await tx.stockMovement.create({
         data: {
           type: PrismaStockMovementType.TRANSFER,
+          direction: PrismaMovementDirection.IN,
           quantity: dto.quantity,
+          reference: `${baseReference}-IN`,
+          externalReference: dto.externalReference,
           productId: dto.productId,
           warehouseId: dto.toWarehouseId,
-          reference: dto.reference,
           relatedMovementId: outMovement.id,
           createdById,
         },
@@ -255,6 +229,97 @@ export class StockMovementsService {
     await this.anomalyDetection.detectAndRecord(result.outMovement);
     await this.anomalyDetection.detectAndRecord(result.inMovement);
     return result;
+  }
+
+  private async applyStockEffect(
+    tx: Prisma.TransactionClient,
+    params: {
+      productId: number;
+      warehouseId: number;
+      quantity: number;
+      direction: PrismaMovementDirection;
+    },
+  ) {
+    const { productId, warehouseId, quantity, direction } = params;
+
+    if (direction === PrismaMovementDirection.OUT) {
+      const result = await tx.stockLevel.updateMany({
+        where: {
+          productId,
+          warehouseId,
+          quantity: { gte: quantity },
+        },
+        data: {
+          quantity: { decrement: quantity },
+        },
+      });
+
+      if (result.count !== 1) {
+        throw new BadRequestException('Insufficient stock');
+      }
+
+      return;
+    }
+
+    await tx.stockLevel.upsert({
+      where: {
+        productId_warehouseId: { productId, warehouseId },
+      },
+      update: {
+        quantity: { increment: quantity },
+      },
+      create: {
+        productId,
+        warehouseId,
+        quantity,
+      },
+    });
+  }
+
+  private async assertReferencesExist(
+    productId: number,
+    warehouseId: number,
+    locationId?: number,
+  ) {
+    const product = await this.prisma.product.findUnique({
+      where: { id: productId },
+    });
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+
+    const warehouse = await this.prisma.warehouse.findUnique({
+      where: { id: warehouseId },
+    });
+    if (!warehouse) {
+      throw new NotFoundException('Warehouse not found');
+    }
+
+    if (locationId !== undefined) {
+      const location = await this.prisma.location.findFirst({
+        where: { id: locationId, warehouseId },
+      });
+      if (!location) {
+        throw new NotFoundException('Location not found in this warehouse');
+      }
+    }
+  }
+
+  async findOne(id: number) {
+    const movement = await this.prisma.stockMovement.findUnique({
+      where: { id },
+      include: {
+        product: true,
+        warehouse: true,
+        location: true,
+      },
+    });
+
+    if (!movement) {
+      throw new NotFoundException('Movement not found');
+    }
+
+    return movement;
   }
 
   async findAll(query: QueryStockMovementDto) {

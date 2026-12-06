@@ -4,11 +4,12 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 
-import { Prisma } from '@prisma/client';
+import { MovementDirection, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateInventoryCountDto } from './dto/create-inventory-count.dto';
 import { AnomalyDetectionService } from '../anomaly-detection/anomaly-detection.service';
 import type { DetectedMovement } from '../anomaly-detection/anomaly-detection.service';
+import { nextMovementReference } from '../stock-movements/movement-reference.util';
 
 @Injectable()
 export class InventoryCountsService {
@@ -296,13 +297,22 @@ export class InventoryCountsService {
           }
         }
 
+        const reference = await nextMovementReference(tx, 'CORRECTION');
+
         const correction = await tx.stockMovement.create({
           data: {
             type: 'CORRECTION',
 
-            quantity: line.discrepancy,
+            direction:
+              line.discrepancy > 0
+                ? MovementDirection.IN
+                : MovementDirection.OUT,
 
-            reference: `Inventory count #${id}`,
+            quantity: Math.abs(line.discrepancy),
+
+            reference,
+
+            externalReference: `Inventaire #${id}`,
 
             reason: line.justification,
 

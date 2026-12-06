@@ -1,12 +1,15 @@
 import {
+  IsEnum,
   IsInt,
   IsOptional,
   IsPositive,
   IsString,
-  NotEquals,
+  MaxLength,
 } from 'class-validator';
 
-/** Quantity is a signed stock delta: positive adds, negative removes, zero is invalid. */
+import { MovementDirection } from './movement-direction.enum';
+
+/** Quantity is always a positive magnitude; `direction` carries the stock effect. */
 export class CreateCorrectionDto {
   @IsInt()
   @IsPositive()
@@ -17,14 +20,19 @@ export class CreateCorrectionDto {
   warehouseId!: number;
 
   @IsInt()
-  @NotEquals(0)
+  @IsPositive()
   quantity!: number;
 
-  @IsOptional()
-  @IsString()
-  reference?: string;
+  @IsEnum(MovementDirection)
+  direction!: MovementDirection;
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
+  externalReference?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
   reason?: string;
 }

@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { ScrollText } from "lucide-react";
 import api from "@/lib/api";
+import Pagination from "@/components/Pagination";
+
+const PAGE_SIZE = 10;
 
 interface AuditLog {
   id: number;
@@ -46,6 +49,7 @@ export default function AuditLogsPage() {
   const [userId, setUserId] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [page, setPage] = useState(1);
 
   const loadLogs = useCallback(async () => {
     try {
@@ -64,6 +68,7 @@ export default function AuditLogsPage() {
       });
 
       setLogs(response.data);
+      setPage(1);
     } catch (error) {
       console.error("Failed to load audit logs:", error);
     } finally {
@@ -86,6 +91,13 @@ export default function AuditLogsPage() {
 
   const fieldClass =
     "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-3 py-2.5 text-sm text-[#0f1535] outline-none transition placeholder:text-[#9298b4] focus:border-[#6d5ef0]";
+
+  const totalPages = Math.max(1, Math.ceil(logs.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginatedLogs = logs.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -230,7 +242,7 @@ export default function AuditLogsPage() {
               </thead>
 
               <tbody>
-                {logs.map((log) => (
+                {paginatedLogs.map((log) => (
                   <tr
                     key={log.id}
                     className="border-b border-[#f0f1f8] last:border-0 hover:bg-[#fafaff]"
@@ -266,6 +278,16 @@ export default function AuditLogsPage() {
             </table>
           </div>
         </div>
+      )}
+
+      {logs.length > 0 && (
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          totalItems={logs.length}
+          itemLabel="entrée(s)"
+          onPageChange={setPage}
+        />
       )}
     </div>
   );

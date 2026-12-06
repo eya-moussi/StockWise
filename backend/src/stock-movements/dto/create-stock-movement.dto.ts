@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsString,
   IsPositive,
+  MaxLength,
 } from 'class-validator';
 
 export enum StockMovementType {
@@ -26,7 +27,8 @@ export class StockMovementFieldsDto {
 
   @IsOptional()
   @IsString()
-  reference?: string;
+  @MaxLength(100)
+  externalReference?: string;
 }
 
 export class CreateStockMovementInputDto extends StockMovementFieldsDto {

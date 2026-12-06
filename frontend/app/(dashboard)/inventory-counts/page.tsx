@@ -1,11 +1,12 @@
 "use client";
 
 import RoleGate from "@/components/RoleGate";
+import Pagination from "@/components/Pagination";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ClipboardList, Plus } from "lucide-react";
-import { getInventoryCounts } from "@/lib/api";
+import { getInventoryCounts } from "@/services/inventory-counts";
 
 interface InventoryCount {
   id: number;
@@ -15,6 +16,8 @@ interface InventoryCount {
     name: string;
   };
 }
+
+const PAGE_SIZE = 10;
 
 function getStatusStyle(status: string) {
   switch (status) {
@@ -31,6 +34,7 @@ export default function InventoryCountsPage() {
   const [counts, setCounts] = useState<InventoryCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     async function loadCounts() {
@@ -71,6 +75,13 @@ export default function InventoryCountsPage() {
       </div>
     );
   }
+
+  const totalPages = Math.max(1, Math.ceil(counts.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginatedCounts = counts.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -146,7 +157,7 @@ export default function InventoryCountsPage() {
               </thead>
 
               <tbody>
-                {counts.map((count) => (
+                {paginatedCounts.map((count) => (
                   <tr
                     key={count.id}
                     className="border-b border-[#f0f1f8] last:border-0 hover:bg-[#fafaff]"
@@ -183,6 +194,16 @@ export default function InventoryCountsPage() {
             </table>
           </div>
         </div>
+      )}
+
+      {counts.length > 0 && (
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          totalItems={counts.length}
+          itemLabel="inventaire(s)"
+          onPageChange={setPage}
+        />
       )}
     </div>
   );

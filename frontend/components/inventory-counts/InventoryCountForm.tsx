@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { createInventoryCount } from "@/lib/api";
+import { createInventoryCount } from "@/services/inventory-counts";
 import { useRouter } from "next/navigation";
 
 interface InventoryCountLineInput {

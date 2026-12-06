@@ -2,6 +2,7 @@
 "use client";
 
 import RoleGate from "@/components/RoleGate";
+import Pagination from "@/components/Pagination";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -21,6 +22,8 @@ import {
 import { stockMovementsService, StockMovement } from "@/services/stock-movements";
 import { productsService } from "@/services/products";
 import { warehousesService } from "@/services/warehouses";
+
+const PAGE_SIZE = 10;
 
 const movementLabels: Record<string, string> = {
   IN: "Entrée",
@@ -60,10 +63,29 @@ function getMovementIcon(type: string) {
   }
 }
 
+function getDirectionLabel(direction: string) {
+  return direction === "IN" ? "Entrée" : "Sortie";
+}
+
+function getDirectionStyle(direction: string) {
+  return direction === "IN"
+    ? "bg-green-50 text-green-700"
+    : "bg-red-50 text-red-700";
+}
+
+function getDirectionIcon(direction: string) {
+  return direction === "IN" ? (
+    <ArrowDownLeft size={14} />
+  ) : (
+    <ArrowUpRight size={14} />
+  );
+}
+
 export default function StockMovementsPage() {
   const [productId, setProductId] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
 
   const {
     data: movements = [],
@@ -97,9 +119,20 @@ export default function StockMovementsPage() {
       movement.product?.name?.toLowerCase().includes(searchText) ||
       movement.product?.reference?.toLowerCase().includes(searchText) ||
       movement.reference?.toLowerCase().includes(searchText) ||
+      movement.externalReference?.toLowerCase().includes(searchText) ||
       movement.warehouse?.name?.toLowerCase().includes(searchText)
     );
   });
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredMovements.length / PAGE_SIZE),
+  );
+  const currentPage = Math.min(page, totalPages);
+  const paginatedMovements = filteredMovements.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
 
   function formatDate(date: string) {
     return new Date(date).toLocaleString("fr-FR", {
@@ -178,7 +211,10 @@ export default function StockMovementsPage() {
           <Search size={18} className="shrink-0 text-[#9298b4]" />
           <input
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
             placeholder="Rechercher..."
             className="w-full bg-transparent text-sm text-[#0f1535] outline-none placeholder:text-[#9298b4]"
           />
@@ -186,7 +222,10 @@ export default function StockMovementsPage() {
 
         <select
           value={productId}
-          onChange={(event) => setProductId(event.target.value)}
+          onChange={(event) => {
+            setProductId(event.target.value);
+            setPage(1);
+          }}
           className="rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 text-sm text-[#343b60] outline-none focus:border-[#6d5ef0]"
         >
           <option value="">Tous les produits</option>
@@ -199,7 +238,10 @@ export default function StockMovementsPage() {
 
         <select
           value={warehouseId}
-          onChange={(event) => setWarehouseId(event.target.value)}
+          onChange={(event) => {
+            setWarehouseId(event.target.value);
+            setPage(1);
+          }}
           className="rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 text-sm text-[#343b60] outline-none focus:border-[#6d5ef0]"
         >
           <option value="">Tous les entrepôts</option>
@@ -221,15 +263,17 @@ export default function StockMovementsPage() {
       {/* Tableau */}
       <div className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[950px]">
+          <table className="w-full min-w-[1180px]">
             <thead className="bg-[#f8f8fd]">
               <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
+                <th className="px-5 py-4">Référence</th>
                 <th className="px-5 py-4">Type</th>
+                <th className="px-5 py-4">Sens</th>
                 <th className="px-5 py-4">Produit</th>
                 <th className="px-5 py-4">Quantité</th>
                 <th className="px-5 py-4">Entrepôt</th>
                 <th className="px-5 py-4">Emplacement</th>
-                <th className="px-5 py-4">Référence</th>
+                <th className="px-5 py-4">Réf. externe</th>
                 <th className="px-5 py-4">Date</th>
               </tr>
             </thead>
@@ -237,26 +281,42 @@ export default function StockMovementsPage() {
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-sm text-[#6b7194]">
+                  <td colSpan={9} className="px-6 py-12 text-center text-sm text-[#6b7194]">
                     Chargement des mouvements...
                   </td>
                 </tr>
               ) : filteredMovements.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-12 text-center text-sm text-[#9298b4]">
+                  <td colSpan={9} className="px-6 py-12 text-center text-sm text-[#9298b4]">
                     Aucun mouvement trouvé.
                   </td>
                 </tr>
               ) : (
-                filteredMovements.map((movement: StockMovement) => (
+                paginatedMovements.map((movement: StockMovement) => (
                   <tr
                     key={movement.id}
                     className="border-b border-[#f0f1f8] last:border-0 hover:bg-[#fafaff]"
                   >
                     <td className="px-5 py-4">
+                      <Link
+                        href={`/stock-movements/${movement.id}`}
+                        className="font-mono text-xs font-semibold text-[#343b60] hover:text-[#6d5ef0] hover:underline"
+                      >
+                        {movement.reference}
+                      </Link>
+                    </td>
+
+                    <td className="px-5 py-4">
                       <span className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold ${getMovementStyle(movement.type)}`}>
                         {getMovementIcon(movement.type)}
                         {movementLabels[movement.type] ?? movement.type}
+                      </span>
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <span className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold ${getDirectionStyle(movement.direction)}`}>
+                        {getDirectionIcon(movement.direction)}
+                        {getDirectionLabel(movement.direction)}
                       </span>
                     </td>
 
@@ -269,7 +329,7 @@ export default function StockMovementsPage() {
                       </p>
                     </td>
 
-                    <td className="px-5 py-4 text-sm font-semibold text-[#343b60]">
+                    <td className={`px-5 py-4 text-sm font-semibold ${movement.direction === "IN" ? "text-green-700" : "text-red-700"}`}>
                       {movement.quantity}
                     </td>
 
@@ -282,7 +342,7 @@ export default function StockMovementsPage() {
                     </td>
 
                     <td className="px-5 py-4 text-sm text-[#6b7194]">
-                      {movement.reference ?? "—"}
+                      {movement.externalReference ?? "—"}
                     </td>
 
                     <td className="px-5 py-4 text-sm text-[#6b7194]">
@@ -296,9 +356,13 @@ export default function StockMovementsPage() {
         </div>
       </div>
 
-      <p className="mt-5 text-sm text-[#6b7194]">
-        {filteredMovements.length} mouvement(s) affiché(s)
-      </p>
+      <Pagination
+        page={currentPage}
+        totalPages={totalPages}
+        totalItems={filteredMovements.length}
+        itemLabel="mouvement(s)"
+        onPageChange={setPage}
+      />
     </div>
   );
 }
