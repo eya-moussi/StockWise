@@ -3,6 +3,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import axios from "axios";
 import api from "@/lib/api";
 import { getUserRole } from "@/lib/auth";
 
@@ -19,7 +20,7 @@ export default function LoginPage() {
     e.preventDefault();
 
     if (!email || !password) {
-      setError("Please enter your email and password.");
+      setError("Veuillez saisir votre adresse e-mail et votre mot de passe.");
       return;
     }
 
@@ -41,7 +42,7 @@ export default function LoginPage() {
 
       if (!role) {
         localStorage.removeItem("token");
-        setError("Unable to retrieve your user role.");
+        setError("Impossible de récupérer votre rôle utilisateur.");
         return;
       }
 
@@ -49,8 +50,12 @@ export default function LoginPage() {
 
       router.push("/dashboard");
     } catch (err) {
-      console.error("Login error:", err);
-      setError("Invalid email or password.");
+      console.error("Erreur de connexion :", err);
+      setError(
+        axios.isAxiosError(err) && err.response?.status === 401
+          ? "E-mail ou mot de passe incorrect."
+          : "Connexion au serveur impossible. Réessayez dans un instant.",
+      );
     } finally {
       setLoading(false);
     }
@@ -63,13 +68,9 @@ export default function LoginPage() {
         {/* LEFT SIDE */}
         <section className="relative hidden w-[55%] flex-col justify-between overflow-hidden border-r border-[#e7e7f0] px-12 py-10 lg:flex xl:px-16">
 
-          {/* Background decoration */}
-          <div className="pointer-events-none absolute -left-24 top-1/4 h-[400px] w-[400px] rounded-full bg-[#6d5ef0]/[0.07] blur-[100px]" />
-          <div className="pointer-events-none absolute bottom-10 right-0 h-[350px] w-[350px] rounded-full bg-[#a5a0ff]/[0.10] blur-[100px]" />
-
           {/* Logo */}
           <div className="relative z-10 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#6d5ef0] shadow-lg shadow-[#6d5ef0]/20">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#6d5ef0] shadow-lg">
               <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M3 21V8.5L12 3L21 8.5V21"
@@ -99,29 +100,22 @@ export default function LoginPage() {
                 STOCKWISE
               </div>
               <div className="mt-0.5 text-[9px] uppercase tracking-[0.24em] text-[#9292a8]">
-                Inventory Management
+                Gestion des stocks
               </div>
             </div>
           </div>
 
           {/* Main content */}
           <div className="relative z-10 -mt-4">
-            <div className="mb-5 flex items-center gap-2">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-600">
-                Warehouse control system
-              </span>
-            </div>
-
             <h1 className="max-w-[650px] text-[clamp(42px,4.4vw,72px)] font-bold leading-[0.98] tracking-[-0.045em]">
-              Keep your stock
+              Gardez votre stock
               <br />
-              <span className="text-[#9999ad]">under control.</span>
+              <span className="text-[#9999ad]">sous contrôle.</span>
             </h1>
 
             <p className="mt-7 max-w-[510px] text-[15px] leading-7 text-[#77778d]">
-              Manage products, warehouses and stock movements from one
-              centralized workspace built for everyday operations.
+              Gérez les produits, les entrepôts et les mouvements de stock
+              depuis un espace centralisé, pensé pour les opérations quotidiennes.
             </p>
 
             {/* Warehouse illustration */}
@@ -216,7 +210,6 @@ export default function LoginPage() {
 
           {/* Footer */}
           <div className="relative z-10 flex items-center justify-between border-t border-[#e5e5ef] pt-5 text-[10px] font-medium uppercase tracking-[0.15em] text-[#a3a3b5]">
-            <span>Secure workspace</span>
             <span>StockWise © 2026</span>
           </div>
         </section>
@@ -227,7 +220,7 @@ export default function LoginPage() {
 
             {/* Mobile logo */}
             <div className="mb-12 flex items-center gap-3 lg:hidden">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#6d5ef0] shadow-lg shadow-[#6d5ef0]/20">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#6d5ef0] shadow-lg">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
                   <path
                     d="M3 21V8.5L12 3L21 8.5V21"
@@ -256,26 +249,19 @@ export default function LoginPage() {
                   STOCKWISE
                 </div>
                 <div className="text-[9px] uppercase tracking-[0.24em] text-[#9292a8]">
-                  Inventory Management
+                  Gestion des stocks
                 </div>
               </div>
             </div>
 
             {/* Heading */}
             <div className="mb-9">
-              <div className="mb-4 flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#6d5ef0]" />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#6d5ef0]">
-                  Access portal
-                </span>
-              </div>
-
               <h2 className="text-3xl font-bold tracking-[-0.035em] text-[#202033] sm:text-[36px]">
-                Welcome back.
+                Connexion à StockWise
               </h2>
 
               <p className="mt-3 text-sm leading-6 text-[#89899e]">
-                Sign in to access your inventory workspace.
+                Connectez-vous pour accéder à votre espace de gestion des stocks.
               </p>
             </div>
 
@@ -286,9 +272,9 @@ export default function LoginPage() {
               <div>
                 <label
                   htmlFor="email"
-                  className="mb-2.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#66667d]"
+                  className="mb-2.5 block text-sm font-medium text-[#66667d]"
                 >
-                  Email address
+                  Adresse e-mail
                 </label>
 
                 <div className="group relative">
@@ -325,10 +311,10 @@ export default function LoginPage() {
                       setEmail(e.target.value);
                       setError("");
                     }}
-                    placeholder="you@company.com"
+                    placeholder="vous@entreprise.com"
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? "login-error" : undefined}
-                    className="h-14 w-full rounded-xl border border-[#e3e3ed] bg-white pl-12 pr-4 text-sm text-[#25253b] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition-all placeholder:text-[#b7b7c7] hover:border-[#c9c5ed] focus:border-[#6d5ef0] focus:shadow-[0_0_0_3px_rgba(109,94,240,0.10)] focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
+                    className="h-14 w-full rounded-xl border border-[#e3e3ed] bg-white pl-12 pr-4 text-sm text-[#25253b] transition-colors placeholder:text-[#b7b7c7] hover:border-[#c9c5ed] focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
                   />
                 </div>
               </div>
@@ -337,9 +323,9 @@ export default function LoginPage() {
               <div>
                 <label
                   htmlFor="password"
-                  className="mb-2.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#66667d]"
+                  className="mb-2.5 block text-sm font-medium text-[#66667d]"
                 >
-                  Password
+                  Mot de passe
                 </label>
 
                 <div className="group relative">
@@ -378,10 +364,10 @@ export default function LoginPage() {
                       setPassword(e.target.value);
                       setError("");
                     }}
-                    placeholder="Enter your password"
+                    placeholder="Votre mot de passe"
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? "login-error" : undefined}
-                    className="h-14 w-full rounded-xl border border-[#e3e3ed] bg-white pl-12 pr-12 text-sm text-[#25253b] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition-all placeholder:text-[#b7b7c7] hover:border-[#c9c5ed] focus:border-[#6d5ef0] focus:shadow-[0_0_0_3px_rgba(109,94,240,0.10)] focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
+                    className="h-14 w-full rounded-xl border border-[#e3e3ed] bg-white pl-12 pr-12 text-sm text-[#25253b] transition-colors placeholder:text-[#b7b7c7] hover:border-[#c9c5ed] focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
                   />
 
                   {/* Show / hide password */}
@@ -389,7 +375,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => setShowPassword((value) => !value)}
                     className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-[#aaaabc] transition-colors hover:text-[#6d5ef0]"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                   >
                     {showPassword ? (
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -471,16 +457,16 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="group relative mt-2 flex h-14 w-full items-center justify-center overflow-hidden rounded-xl bg-[#6d5ef0] text-sm font-semibold text-white shadow-lg shadow-[#6d5ef0]/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#5b4be0] hover:shadow-xl hover:shadow-[#6d5ef0]/25 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
+                className="group relative mt-2 flex h-14 w-full items-center justify-center overflow-hidden rounded-xl bg-[#6d5ef0] text-sm font-semibold text-white shadow-lg transition-colors hover:bg-[#5b4be0] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <span className="relative flex items-center gap-3">
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                    Signing in...
+                    Connexion…
                   </span>
                 ) : (
                   <span className="relative flex items-center gap-2">
-                    Sign in
+                    Se connecter
                     <svg
                       width="17"
                       height="17"
@@ -507,27 +493,6 @@ export default function LoginPage() {
               </button>
             </form>
 
-            {/* Security note */}
-            <div className="mt-8 flex items-center justify-center gap-2 text-[10px] font-medium uppercase tracking-[0.15em] text-[#aaaabc]">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                <rect
-                  x="5"
-                  y="10"
-                  width="14"
-                  height="10"
-                  rx="2"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-                <path
-                  d="M8 10V7.5C8 5.29 9.79 3.5 12 3.5C14.21 3.5 16 5.29 16 7.5V10"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                />
-              </svg>
-              Secure access
-            </div>
           </div>
         </section>
       </div>
