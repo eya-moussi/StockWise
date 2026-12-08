@@ -346,7 +346,7 @@ export default function WarehousesPage() {
       </RoleGate>
 
       {/* Recherche */}
-      <div className="mb-5 flex items-center gap-3 rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 shadow-sm sm:max-w-md">
+      <div className="mb-5 flex items-center gap-3 rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-[#6d5ef0] sm:max-w-md">
         <Search size={19} className="shrink-0 text-[#9298b4]" aria-hidden="true" />
         <input
           type="search"
