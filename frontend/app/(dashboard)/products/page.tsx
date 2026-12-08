@@ -389,10 +389,19 @@ export default function ProductsPage() {
       )}
 
       {isError && data ? (
-        <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-          Impossible de rafraîchir les produits. Affichage des dernières données
-          connues.
-        </p>
+        <div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          <p>
+            Impossible de rafraîchir les produits. Affichage des dernières données
+            connues.
+          </p>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="mt-3 rounded-lg border border-amber-200 bg-white px-3 py-2 font-medium transition-colors hover:bg-amber-100"
+          >
+            Réessayer
+          </button>
+        </div>
       ) : null}
 
       {/* Tableau */}
@@ -421,7 +430,7 @@ export default function ProductsPage() {
             </thead>
 
             <tbody>
-              {products.length === 0 ? (
+              {isError ? null : products.length === 0 ? (
                 <tr>
                   <td
                     colSpan={showActions ? 5 : 4}

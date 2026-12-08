@@ -85,7 +85,7 @@ export default function AlertsPage() {
     to: to || undefined,
   };
 
-  const { data: alerts = [], isLoading, isError } = useQuery({
+  const { data: alerts = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["alerts", filters],
     queryFn: () => alertsService.getAll(filters),
   });
@@ -251,8 +251,21 @@ export default function AlertsPage() {
           Chargement des alertes...
         </div>
       ) : isError ? (
-        <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-sm text-red-600 shadow-sm">
-          Impossible de charger les alertes.
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-100 bg-red-50 p-6 text-sm text-red-600 shadow-sm"
+        >
+          <p>
+            Impossible de charger les alertes. Vérifiez la connexion au backend
+            et votre authentification.
+          </p>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="mt-3 rounded-lg border border-red-200 bg-white px-3 py-2 font-medium text-red-600 transition-colors hover:bg-red-100"
+          >
+            Réessayer
+          </button>
         </div>
       ) : alerts.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#d9dcef] bg-white p-12 text-center">

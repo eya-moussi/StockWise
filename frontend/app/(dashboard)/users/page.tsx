@@ -50,7 +50,7 @@ export default function UsersPage() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [page, setPage] = useState(1);
 
-  const { data: users = [], isLoading, isError } = useQuery({
+  const { data: users = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["users"],
     queryFn: usersService.getAll,
   });
@@ -204,7 +204,7 @@ export default function UsersPage() {
 
   if (isError) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
         <div className="mb-2 flex items-center gap-2 font-semibold">
           <ShieldAlert size={18} />
           Accès refusé ou erreur de chargement
@@ -213,6 +213,13 @@ export default function UsersPage() {
           Cette page est réservée aux administrateurs. Vérifiez votre rôle
           et la connexion au serveur.
         </p>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="mt-3 rounded-lg border border-red-200 bg-white px-3 py-2 font-medium transition-colors hover:bg-red-100"
+        >
+          Réessayer
+        </button>
       </div>
     );
   }

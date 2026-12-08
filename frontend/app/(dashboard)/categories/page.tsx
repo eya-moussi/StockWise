@@ -5,9 +5,9 @@ import { useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import {
-  Tags,
   Plus,
   Pencil,
+  Tags,
   Trash2,
   X,
 } from "lucide-react";
@@ -48,6 +48,7 @@ export default function CategoriesPage() {
     data: categories = [],
     isLoading,
     isError,
+    refetch,
   } = useQuery({
     queryKey: ["categories"],
     queryFn: categoriesService.getAll,
@@ -149,8 +150,15 @@ export default function CategoriesPage() {
 
   if (isError) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
-        Impossible de charger les catégories. Vérifiez la connexion au backend et votre authentification.
+      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+        <p>Impossible de charger les catégories. Vérifiez la connexion au backend et votre authentification.</p>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="mt-3 rounded-lg border border-red-200 bg-white px-3 py-2 font-medium transition-colors hover:bg-red-100"
+        >
+          Réessayer
+        </button>
       </div>
     );
   }
