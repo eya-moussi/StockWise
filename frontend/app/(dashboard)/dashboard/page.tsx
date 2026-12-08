@@ -1,33 +1,41 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  Package,
-  Tags,
-  Warehouse,
-  ArrowLeftRight,
-  TrendingUp,
-  RefreshCw,
-} from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { RefreshCw } from "lucide-react";
 
 import {
   getDashboardProducts,
-  getDashboardCategories,
   getDashboardWarehouses,
   getDashboardMovements,
   getDashboardStockLevels,
 } from "@/lib/api";
 import { getMovementLabel } from "@/lib/movement-labels";
+import {
+  getServerUserRoleSnapshot,
+  getUserRoleSnapshot,
+  subscribeToAuthChanges,
+} from "@/lib/auth";
+import { alertsService } from "@/services/alerts";
+import DashboardCharts from "@/components/dashboard/DashboardCharts";
+
+interface ProductRecord {
+  id: number;
+  name: string;
+  reference: string;
+  minStock: number;
+}
 
 interface ProductResponse {
-  data: unknown[];
+  data: ProductRecord[];
   total: number;
 }
 
 interface StockMovement {
   id: number;
   type: string;
+  direction?: string;
   quantity: number;
   createdAt: string;
   product?: {
@@ -39,6 +47,7 @@ interface StockMovement {
 }
 
 interface DashboardStockLevel {
+  productId: number;
   quantity: number;
   warehouse: {
     id: number;
@@ -48,8 +57,6 @@ interface DashboardStockLevel {
 
 interface DashboardStats {
   products: number;
-  categories: number;
-  warehouses: number;
   movements: number;
 }
 
@@ -57,6 +64,15 @@ interface WarehouseStock {
   id: number;
   name: string;
   quantity: number;
+}
+
+interface LowStockProduct {
+  id: number;
+  name: string;
+  reference: string;
+  quantity: number;
+  minStock: number;
+  warehouses: string[];
 }
 
 function formatDate(date: string): string {
@@ -72,13 +88,54 @@ function formatDate(date: string): string {
   });
 }
 
+function getMovementSign(movement: StockMovement): {
+  sign: string;
+  tone: string;
+} {
+  const isIn =
+    movement.direction === "IN" ||
+    movement.type === "IN" ||
+    movement.type === "RETURN_CLIENT";
+  const isOut =
+    movement.direction === "OUT" ||
+    movement.type === "OUT" ||
+    movement.type === "RETURN_SUPPLIER";
+
+  if (isIn) {
+    return { sign: "+", tone: "text-green-700" };
+  }
+
+  if (isOut) {
+    return { sign: "−", tone: "text-red-700" };
+  }
+
+  return { sign: "", tone: "text-[#6b7194]" };
+}
+
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [recentMovements, setRecentMovements] = useState<StockMovement[]>([]);
+  const [movements, setMovements] = useState<StockMovement[]>([]);
   const [stockByWarehouse, setStockByWarehouse] = useState<WarehouseStock[]>([]);
+  const [lowStockProducts, setLowStockProducts] = useState<LowStockProduct[]>(
+    []
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  const role = useSyncExternalStore(
+    subscribeToAuthChanges,
+    getUserRoleSnapshot,
+    getServerUserRoleSnapshot
+  );
+  const canViewAlerts = role === "ADMIN" || role === "STOCK_MANAGER";
+
+  const { data: toVerifyAlerts = [], isLoading: alertsLoading } = useQuery({
+    queryKey: ["alerts", "to-verify-count"],
+    queryFn: () => alertsService.getAll({ status: "TO_VERIFY" }),
+    enabled: canViewAlerts,
+    refetchInterval: 30000,
+  });
 
   useEffect(() => {
     let active = true;
@@ -90,13 +147,11 @@ export default function DashboardPage() {
 
         const [
           productsResponse,
-          categoriesResponse,
           warehousesResponse,
           movementsResponse,
           stockLevelsResponse,
         ] = await Promise.all([
           getDashboardProducts(),
-          getDashboardCategories(),
           getDashboardWarehouses(),
           getDashboardMovements(),
           getDashboardStockLevels(),
@@ -105,21 +160,22 @@ export default function DashboardPage() {
         if (!active) return;
 
         const productsData = productsResponse as ProductResponse;
-        const productsTotal = productsData.total ?? 0;
-
-        const categories = Array.isArray(categoriesResponse)
-          ? categoriesResponse
+        const products = Array.isArray(productsData.data)
+          ? productsData.data
           : [];
+        const productsTotal = productsData.total ?? 0;
 
         const warehouses = Array.isArray(warehousesResponse)
           ? warehousesResponse
           : [];
 
-        const movements = Array.isArray(movementsResponse)
+        const movementsData = Array.isArray(movementsResponse)
           ? movementsResponse
           : [];
 
-        const stockLevels: DashboardStockLevel[] = Array.isArray(stockLevelsResponse)
+        const stockLevels: DashboardStockLevel[] = Array.isArray(
+          stockLevelsResponse
+        )
           ? stockLevelsResponse
           : [];
 
@@ -134,24 +190,59 @@ export default function DashboardPage() {
           });
         });
 
-        // Sum stock quantities for each warehouse.
+        const productTotals = new Map<
+          number,
+          { quantity: number; warehouses: Set<string> }
+        >();
+
+        products.forEach((product) => {
+          productTotals.set(product.id, { quantity: 0, warehouses: new Set() });
+        });
+
+        // Sum stock quantities for each warehouse and each product.
         stockLevels.forEach((level) => {
           const warehouse = warehouseTotals.get(level.warehouse.id);
 
           if (warehouse) {
             warehouse.quantity += Number(level.quantity) || 0;
           }
+
+          const product = productTotals.get(level.productId);
+
+          if (product) {
+            product.quantity += Number(level.quantity) || 0;
+            product.warehouses.add(level.warehouse.name);
+          }
         });
+
+        const lowStock = products
+          .map((product) => {
+            const total = productTotals.get(product.id);
+            const minStock = Number(product.minStock) || 0;
+
+            return {
+              id: product.id,
+              name: product.name,
+              reference: product.reference,
+              quantity: total?.quantity ?? 0,
+              minStock,
+              warehouses: Array.from(total?.warehouses ?? []),
+            };
+          })
+          .filter((product) => product.quantity < product.minStock)
+          .sort(
+            (first, second) =>
+              first.quantity - first.minStock - (second.quantity - second.minStock)
+          );
 
         setStats({
           products: productsTotal,
-          categories: categories.length,
-          warehouses: warehouses.length,
-          movements: movements.length,
+          movements: movementsData.length,
         });
 
-        setRecentMovements(movements.slice(0, 5));
+        setMovements(movementsData);
         setStockByWarehouse(Array.from(warehouseTotals.values()));
+        setLowStockProducts(lowStock);
       } catch (err) {
         console.error("Erreur chargement dashboard :", err);
 
@@ -179,31 +270,19 @@ export default function DashboardPage() {
       title: "Total des produits",
       value: stats?.products,
       description: "Produits enregistrés",
-      icon: Package,
-    },
-    {
-      title: "Catégories",
-      value: stats?.categories,
-      description: "Catégories disponibles",
-      icon: Tags,
-    },
-    {
-      title: "Entrepôts",
-      value: stats?.warehouses,
-      description: "Entrepôts enregistrés",
-      icon: Warehouse,
     },
     {
       title: "Mouvements",
       value: stats?.movements,
       description: "Entrées et sorties",
-      icon: ArrowLeftRight,
     },
   ];
 
+  const recentMovements = movements.slice(0, 5);
+
   return (
     <div className="space-y-8">
-      {/* Welcome section */}
+      {/* En-tête */}
       <section>
         <h1 className="text-2xl font-bold text-[#0f1535]">
           Vue d&apos;ensemble
@@ -214,48 +293,7 @@ export default function DashboardPage() {
         </p>
       </section>
 
-      {/* Summary cards */}
-      <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        {summaryCards.map((card) => {
-          const Icon = card.icon;
-
-          return (
-            <div
-              key={card.title}
-              className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-[#6b7194]">
-                  {card.title}
-                </p>
-
-                <div className="rounded-xl bg-[#eeedfc] p-3 text-[#6d5ef0]">
-                  <Icon size={21} />
-                </div>
-              </div>
-
-              <p className="mt-5 text-3xl font-bold text-[#0f1535]">
-                {loading ? (
-                  <span
-                    className="block h-9 w-16 rounded bg-[#eef0f7] motion-safe:animate-pulse"
-                    aria-label="Chargement"
-                  />
-                ) : stats ? (
-                  card.value
-                ) : (
-                  "—"
-                )}
-              </p>
-
-              <p className="mt-2 text-xs text-[#9a9db5]">
-                {card.description}
-              </p>
-            </div>
-          );
-        })}
-      </section>
-
-      {/* Error message */}
+      {/* Erreur */}
       {error && (
         <section className="rounded-xl border border-red-200 bg-red-50 p-4">
           <p className="text-sm text-red-700">{error}</p>
@@ -270,145 +308,220 @@ export default function DashboardPage() {
         </section>
       )}
 
-      {/* Stock by warehouse */}
-      <section className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-[#eeedfc] p-3 text-[#6d5ef0]">
-            <Warehouse size={22} />
-          </div>
+      {!error && (
+        <>
+          {/* Alertes et produits sous le stock minimum */}
+          <section className="grid gap-6 lg:grid-cols-2">
+            {canViewAlerts && (
+              <div className="flex flex-col rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm">
+                <h2 className="font-semibold text-[#0f1535]">
+                  Alertes à vérifier
+                </h2>
 
-          <div>
-            <h2 className="font-semibold text-[#0f1535]">
-              Stock par entrepôt
-            </h2>
-            <p className="mt-1 text-sm text-[#6b7194]">
-              Quantité totale de stock disponible dans chaque entrepôt.
-            </p>
-          </div>
-        </div>
+                <p className="mt-4 text-3xl font-bold text-[#0f1535]">
+                  {alertsLoading ? (
+                    <span
+                      className="block h-9 w-16 rounded bg-[#eef0f7] motion-safe:animate-pulse"
+                      aria-label="Chargement"
+                    />
+                  ) : (
+                    toVerifyAlerts.length
+                  )}
+                </p>
 
-        <div className="mt-6">
-          {loading ? (
-            <p className="py-8 text-center text-sm text-[#9a9db5]">
-              Chargement du stock...
-            </p>
-          ) : error ? (
-            <p className="py-8 text-center text-sm text-[#9a9db5]">
-              Stock indisponible pour le moment.
-            </p>
-          ) : stockByWarehouse.length === 0 ? (
-            <p className="py-8 text-center text-sm text-[#9a9db5]">
-              Aucun entrepôt enregistré.
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {stockByWarehouse.map((warehouse) => (
-                <div
-                  key={warehouse.id}
-                  className="rounded-xl border border-[#e9ebf5] bg-[#fafaff] p-5"
+                <p className="mt-2 text-sm text-[#6b7194]">
+                  Mouvements détectés comme anormaux et en attente de
+                  vérification.
+                </p>
+
+                <Link
+                  href="/alerts?status=TO_VERIFY"
+                  className="mt-auto inline-flex w-fit items-center rounded-xl bg-[#6d5ef0] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#5b4de0]"
                 >
-                  <p className="text-sm font-medium text-[#6b7194]">
-                    {warehouse.name}
-                  </p>
-                  <p className="mt-3 text-2xl font-bold text-[#0f1535]">
-                    {warehouse.quantity}
-                  </p>
-                  <p className="mt-1 text-xs text-[#9a9db5]">
-                    Unités en stock
+                  Voir les alertes
+                </Link>
+              </div>
+            )}
+
+            <div
+              className={`rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm ${
+                canViewAlerts ? "" : "lg:col-span-2"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-semibold text-[#0f1535]">
+                  Produits sous le stock minimum
+                </h2>
+
+                {!loading && lowStockProducts.length > 0 && (
+                  <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">
+                    {lowStockProducts.length}
+                  </span>
+                )}
+              </div>
+
+              {loading ? (
+                <div className="mt-4 space-y-3">
+                  {[0, 1, 2].map((index) => (
+                    <div
+                      key={index}
+                      className="h-12 rounded-xl bg-[#f3f4fb] motion-safe:animate-pulse"
+                    />
+                  ))}
+                </div>
+              ) : lowStockProducts.length === 0 ? (
+                <p className="mt-4 text-sm text-[#9a9db5]">
+                  Aucun produit sous le stock minimum.
+                </p>
+              ) : (
+                <ul className="mt-4 divide-y divide-[#e9ebf5]">
+                  {lowStockProducts.map((product) => (
+                    <li key={product.id}>
+                      <Link
+                        href="/products"
+                        className="flex flex-wrap items-center justify-between gap-3 py-3 hover:bg-[#fafaff]"
+                      >
+                        <div>
+                          <p className="text-sm font-semibold text-[#0f1535]">
+                            {product.name}
+                          </p>
+                          <p className="mt-1 text-xs text-[#9a9db5]">
+                            {product.warehouses.length > 0
+                              ? product.warehouses.join(", ")
+                              : "Aucun entrepôt"}
+                          </p>
+                        </div>
+
+                        <p className="text-sm font-semibold text-red-700">
+                          {product.quantity} / {product.minStock}
+                        </p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+
+          {/* Tuiles */}
+          <section className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {summaryCards.map((card) => (
+              <div
+                key={card.title}
+                className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm"
+              >
+                <p className="text-sm font-medium text-[#6b7194]">
+                  {card.title}
+                </p>
+
+                <p className="mt-5 text-3xl font-bold text-[#0f1535]">
+                  {loading ? (
+                    <span
+                      className="block h-9 w-16 rounded bg-[#eef0f7] motion-safe:animate-pulse"
+                      aria-label="Chargement"
+                    />
+                  ) : stats ? (
+                    card.value
+                  ) : (
+                    "—"
+                  )}
+                </p>
+
+                <p className="mt-2 text-xs text-[#9a9db5]">
+                  {card.description}
+                </p>
+              </div>
+            ))}
+          </section>
+
+          {/* Graphiques */}
+          <DashboardCharts
+            stockByWarehouse={stockByWarehouse}
+            movements={movements}
+            loading={loading}
+          />
+
+          {/* Mouvements récents */}
+          <section className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-semibold text-[#0f1535]">
+                  Mouvements récents
+                </h2>
+                <p className="mt-1 text-sm text-[#6b7194]">
+                  Les cinq derniers mouvements enregistrés.
+                </p>
+              </div>
+
+              <button
+                onClick={() => setRefreshKey((previous) => previous + 1)}
+                disabled={loading}
+                title="Actualiser les données"
+                aria-label="Actualiser les données"
+                className="rounded-xl p-2 text-[#6d5ef0] transition-colors hover:bg-[#eeedfc] disabled:opacity-50"
+              >
+                <RefreshCw
+                  size={19}
+                  aria-hidden="true"
+                  className={loading ? "motion-safe:animate-spin" : ""}
+                />
+              </button>
+            </div>
+
+            <div className="mt-6">
+              {loading ? (
+                <div className="space-y-3">
+                  {[0, 1, 2, 3, 4].map((index) => (
+                    <div
+                      key={index}
+                      className="h-14 rounded-xl bg-[#f3f4fb] motion-safe:animate-pulse"
+                    />
+                  ))}
+                </div>
+              ) : recentMovements.length === 0 ? (
+                <div className="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-[#e9ebf5] bg-[#fafaff]">
+                  <p className="text-sm text-[#9a9db5]">
+                    Aucun mouvement de stock enregistré.
                   </p>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
+              ) : (
+                <div className="divide-y divide-[#e9ebf5]">
+                  {recentMovements.map((movement) => {
+                    const { sign, tone } = getMovementSign(movement);
 
-      {/* Activity section */}
-      <section className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-[#eeedfc] p-3 text-[#6d5ef0]">
-              <TrendingUp size={22} />
-            </div>
+                    return (
+                      <Link
+                        key={movement.id}
+                        href={`/stock-movements/${movement.id}`}
+                        className="flex flex-wrap items-center justify-between gap-3 py-4 hover:bg-[#fafaff]"
+                      >
+                        <div>
+                          <p className="text-sm font-semibold text-[#0f1535]">
+                            {movement.product?.name ??
+                              `Produit #${movement.id}`}
+                          </p>
 
-            <div>
-              <h2 className="font-semibold text-[#0f1535]">
-                Activité du stock
-              </h2>
-              <p className="mt-1 text-sm text-[#6b7194]">
-                Les cinq derniers mouvements enregistrés.
-              </p>
-            </div>
-          </div>
+                          <p className="mt-1 text-xs text-[#9a9db5]">
+                            {movement.warehouse?.name ??
+                              "Entrepôt non renseigné"}
+                            {" · "}
+                            {formatDate(movement.createdAt)}
+                          </p>
+                        </div>
 
-          <button
-            onClick={() => setRefreshKey((previous) => previous + 1)}
-            disabled={loading}
-            title="Actualiser les données"
-            aria-label="Actualiser les données"
-            className="rounded-xl p-2 text-[#6d5ef0] transition hover:bg-[#eeedfc] disabled:opacity-50"
-          >
-            <RefreshCw
-              size={19}
-              aria-hidden="true"
-              className={loading ? "motion-safe:animate-spin" : ""}
-            />
-          </button>
-        </div>
-
-        <div className="mt-6">
-          {loading ? (
-            <div className="flex min-h-40 items-center justify-center">
-              <p className="text-sm text-[#9a9db5]">
-                Chargement des données...
-              </p>
-            </div>
-          ) : error ? (
-            <div className="flex min-h-40 items-center justify-center">
-              <p className="text-sm text-[#9a9db5]">
-                Activité indisponible pour le moment.
-              </p>
-            </div>
-          ) : recentMovements.length === 0 ? (
-            <div className="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-[#e9ebf5] bg-[#fafaff]">
-              <p className="text-sm text-[#9a9db5]">
-                Aucun mouvement de stock enregistré.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-[#e9ebf5]">
-              {recentMovements.map((movement) => (
-                <div
-                  key={movement.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-4"
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-[#0f1535]">
-                      {movement.product?.name ?? `Produit #${movement.id}`}
-                    </p>
-
-                    <p className="mt-1 text-xs text-[#9a9db5]">
-                      {movement.warehouse?.name ?? "Entrepôt non renseigné"}
-                      {" · "}
-                      {formatDate(movement.createdAt)}
-                    </p>
-                  </div>
-
-                  <div className="text-right">
-                    <p className="text-sm font-semibold text-[#6d5ef0]">
-                      {getMovementLabel(movement.type)}
-                    </p>
-
-                    <p className="mt-1 text-xs text-[#6b7194]">
-                      Quantité : {movement.quantity}
-                    </p>
-                  </div>
+                        <p className={`text-sm font-semibold ${tone}`}>
+                          {sign}
+                          {movement.quantity} · {getMovementLabel(movement.type)}
+                        </p>
+                      </Link>
+                    );
+                  })}
                 </div>
-              ))}
+              )}
             </div>
-          )}
-        </div>
-      </section>
+          </section>
+        </>
+      )}
     </div>
   );
 }
