@@ -258,8 +258,41 @@ export default function AlertsPage() {
       </div>
 
       {isLoading ? (
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-6 text-sm text-[#6b7194] shadow-sm">
-          Chargement des alertes...
+        <div role="status" aria-label="Chargement des alertes" className="space-y-5">
+          {Array.from({ length: 5 }, (_, index) => (
+            <article
+              key={index}
+              className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm"
+            >
+              <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <div className="h-6 w-24 rounded-full bg-[#eef0f7] motion-safe:animate-pulse" />
+                    <div className="h-3 w-20 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                  </div>
+
+                  <div className="h-5 w-72 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                  <div className="mt-2 h-3 w-56 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                </div>
+
+                <div className="rounded-xl bg-[#f7f8fd] px-4 py-3">
+                  <div className="h-5 w-36 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-3">
+                {Array.from({ length: 3 }, (_, column) => (
+                  <div key={column}>
+                    <div className="h-3 w-16 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                    <div className="mt-2 h-4 w-32 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-5 h-11 rounded-xl border border-[#e9ebf5]" />
+            </article>
+          ))}
+          <span className="sr-only">Chargement des alertes...</span>
         </div>
       ) : isError ? (
         <div

@@ -57,7 +57,7 @@ export default function EditCategoryPage() {
     return (
       <div className="mx-auto max-w-lg">
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-8 shadow-sm">
-          <div className="h-6 w-40 animate-pulse rounded bg-[#eef0f7]" />
+          <div className="h-6 w-40 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
           <p className="mt-4 text-sm text-[#9298b4]">Chargement de la catégorie…</p>
         </div>
       </div>

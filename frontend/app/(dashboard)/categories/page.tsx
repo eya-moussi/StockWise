@@ -18,6 +18,7 @@ import {
 } from "@/services/categories";
 import RoleGate from "@/components/RoleGate";
 import Pagination from "@/components/Pagination";
+import TableSkeleton from "@/components/TableSkeleton";
 import {
   getServerUserRoleSnapshot,
   getUserRoleSnapshot,
@@ -142,9 +143,13 @@ export default function CategoriesPage() {
 
   if (isLoading) {
     return (
-      <div className="py-10 text-center text-[#6b7194]">
-        Chargement des catégories...
-      </div>
+      <TableSkeleton
+        columns={[
+          "ID",
+          "Nom de la catégorie",
+          ...(showActions ? ["Actions"] : []),
+        ]}
+      />
     );
   }
 

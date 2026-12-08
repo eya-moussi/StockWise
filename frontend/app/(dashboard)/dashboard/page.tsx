@@ -235,7 +235,16 @@ export default function DashboardPage() {
               </div>
 
               <p className="mt-5 text-3xl font-bold text-[#0f1535]">
-                {loading ? "..." : stats ? card.value : "—"}
+                {loading ? (
+                  <span
+                    className="block h-9 w-16 rounded bg-[#eef0f7] motion-safe:animate-pulse"
+                    aria-label="Chargement"
+                  />
+                ) : stats ? (
+                  card.value
+                ) : (
+                  "—"
+                )}
               </p>
 
               <p className="mt-2 text-xs text-[#9a9db5]">
@@ -342,7 +351,7 @@ export default function DashboardPage() {
             <RefreshCw
               size={19}
               aria-hidden="true"
-              className={loading ? "animate-spin" : ""}
+              className={loading ? "motion-safe:animate-spin" : ""}
             />
           </button>
         </div>

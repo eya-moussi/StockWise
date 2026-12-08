@@ -330,8 +330,39 @@ export default function LocationsPage() {
 
       {/* Liste */}
       {isLoading ? (
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-8 text-center text-sm text-[#6b7194] shadow-sm">
-          Chargement des emplacements...
+        <div
+          className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm"
+          role="status"
+          aria-label="Chargement des emplacements"
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px]">
+              <thead className="bg-[#f8f8fd]">
+                <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
+                  <th className="px-6 py-4">ID</th>
+                  <th className="px-6 py-4">Code</th>
+                  <th className="px-6 py-4">Nom</th>
+                  <th className="px-6 py-4">Description</th>
+                  {showActions ? (
+                    <th className="px-6 py-4 text-right">Actions</th>
+                  ) : null}
+                </tr>
+              </thead>
+
+              <tbody>
+                {Array.from({ length: 5 }, (_, row) => (
+                  <tr key={row} className="border-b border-[#f0f1f8] last:border-0">
+                    {Array.from({ length: showActions ? 5 : 4 }, (_, column) => (
+                      <td key={column} className="px-6 py-4">
+                        <div className="h-4 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <span className="sr-only">Chargement des emplacements...</span>
         </div>
       ) : isError ? (
         <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">

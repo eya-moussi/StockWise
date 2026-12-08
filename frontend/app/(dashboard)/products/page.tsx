@@ -8,6 +8,7 @@ import { Search, Plus, Pencil, Trash2, X } from "lucide-react";
 import { productsService, Product, ProductsResponse } from "@/services/products";
 import { categoriesService } from "@/services/categories";
 import RoleGate from "@/components/RoleGate";
+import TableSkeleton from "@/components/TableSkeleton";
 import {
   getServerUserRoleSnapshot,
   getUserRoleSnapshot,
@@ -176,9 +177,15 @@ export default function ProductsPage() {
 
   if (isLoading && !data) {
     return (
-      <div className="py-10 text-center text-[#6b7194]">
-        Chargement des produits...
-      </div>
+      <TableSkeleton
+        columns={[
+          "Référence",
+          "Produit",
+          "Catégorie",
+          "Stock minimum",
+          ...(showActions ? ["Actions"] : []),
+        ]}
+      />
     );
   }
 

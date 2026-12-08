@@ -20,6 +20,7 @@ import {
 } from "@/services/warehouses";
 import RoleGate from "@/components/RoleGate";
 import Pagination from "@/components/Pagination";
+import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -176,9 +177,9 @@ export default function WarehousesPage() {
 
   if (isLoading && !warehousesData) {
     return (
-      <div className="py-10 text-center text-[#6b7194]">
-        Chargement des entrepôts...
-      </div>
+      <TableSkeleton
+        columns={["ID", "Nom", "Type", "Description", "Création", "Actions"]}
+      />
     );
   }
 

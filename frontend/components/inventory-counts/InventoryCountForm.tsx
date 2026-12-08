@@ -398,7 +398,7 @@ export default function InventoryCountForm() {
               {[0, 1, 2].map((item) => (
                 <div
                   key={item}
-                  className="h-12 animate-pulse rounded-xl bg-[#eef0f7]"
+                  className="h-12 motion-safe:animate-pulse rounded-xl bg-[#eef0f7]"
                 />
               ))}
             </div>

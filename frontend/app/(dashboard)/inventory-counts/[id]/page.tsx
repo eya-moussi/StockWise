@@ -175,11 +175,11 @@ export default function InventoryCountDetailsPage() {
     return (
       <div className="mx-auto max-w-6xl">
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-8 shadow-sm">
-          <div className="h-6 w-52 animate-pulse rounded bg-[#eef0f7]" />
-          <div className="mt-4 h-4 w-72 animate-pulse rounded bg-[#eef0f7]" />
+          <div className="h-6 w-52 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
+          <div className="mt-4 h-4 w-72 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            <div className="h-24 animate-pulse rounded-xl bg-[#eef0f7]" />
-            <div className="h-24 animate-pulse rounded-xl bg-[#eef0f7]" />
+            <div className="h-24 motion-safe:animate-pulse rounded-xl bg-[#eef0f7]" />
+            <div className="h-24 motion-safe:animate-pulse rounded-xl bg-[#eef0f7]" />
           </div>
         </div>
       </div>

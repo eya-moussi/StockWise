@@ -85,8 +85,8 @@ export default function StockMovementDetailsPage() {
 
       {isLoading ? (
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-8 shadow-sm">
-          <div className="h-6 w-52 animate-pulse rounded bg-[#eef0f7]" />
-          <div className="mt-4 h-4 w-72 animate-pulse rounded bg-[#eef0f7]" />
+          <div className="h-6 w-52 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
+          <div className="mt-4 h-4 w-72 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
         </div>
       ) : isError || !movement ? (
         <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">

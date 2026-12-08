@@ -277,11 +277,17 @@ export default function StockMovementsPage() {
 
             <tbody>
               {isLoading ? (
-                <tr>
-                  <td colSpan={9} className="px-6 py-12 text-center text-sm text-[#6b7194]">
-                    Chargement des mouvements...
-                  </td>
-                </tr>
+                <>
+                  {Array.from({ length: 5 }, (_, row) => (
+                    <tr key={row} className="border-b border-[#f0f1f8] last:border-0">
+                      {Array.from({ length: 9 }, (_, column) => (
+                        <td key={column} className="px-5 py-4">
+                          <div className="h-4 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </>
               ) : isError ? null : filteredMovements.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="px-6 py-12 text-center text-sm text-[#9298b4]">

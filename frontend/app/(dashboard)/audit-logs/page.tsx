@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ScrollText } from "lucide-react";
 import api from "@/lib/api";
 import Pagination from "@/components/Pagination";
+import TableSkeleton from "@/components/TableSkeleton";
 
 const PAGE_SIZE = 10;
 
@@ -219,9 +220,9 @@ export default function AuditLogsPage() {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-6 text-sm text-[#6b7194] shadow-sm">
-          Chargement des journaux d’audit…
-        </div>
+        <TableSkeleton
+          columns={["Action", "Entité", "ID entité", "Utilisateur", "Date"]}
+        />
       ) : error ? (
         <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
           <p>Impossible de charger les journaux d&apos;audit.</p>

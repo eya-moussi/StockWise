@@ -14,6 +14,7 @@ import {
 
 import { getUserId } from "@/lib/auth";
 import Pagination from "@/components/Pagination";
+import TableSkeleton from "@/components/TableSkeleton";
 import {
   usersService,
   User,
@@ -194,10 +195,9 @@ export default function UsersPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20 text-[#6b7194]">
-        <Loader2 className="mr-2 animate-spin" size={20} />
-        Chargement des utilisateurs...
-      </div>
+      <TableSkeleton
+        columns={["Nom complet", "E-mail", "Rôle", "Inscrit le", "Actions"]}
+      />
     );
   }
 
@@ -306,7 +306,7 @@ export default function UsersPage() {
                         aria-label={`Supprimer ${user.fullName}`}
                       >
                         {deletingId === user.id ? (
-                          <Loader2 className="animate-spin" size={14} aria-hidden="true" />
+                          <Loader2 className="motion-safe:animate-spin" size={14} aria-hidden="true" />
                         ) : (
                           <Trash2 size={14} aria-hidden="true" />
                         )}

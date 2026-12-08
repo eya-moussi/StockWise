@@ -461,7 +461,7 @@ export default function LoginPage() {
               >
                 {loading ? (
                   <span className="relative flex items-center gap-3">
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    <span className="h-4 w-4 motion-safe:animate-spin rounded-full border-2 border-white/30 border-t-white" />
                     Connexion…
                   </span>
                 ) : (
