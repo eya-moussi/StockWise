@@ -19,7 +19,7 @@ Plateforme web de gestion de stock avec réapprovisionnement prédictif.
 - Gestion des utilisateurs réservée à ADMIN.
 - Journaux d'audit.
 
-## Démarrage local
+## Lancement local
 
 ### Backend
 
@@ -46,6 +46,70 @@ npm run dev
 ```
 
 Frontend : http://localhost:3000
+
+## Lancement dans GitHub Codespaces
+
+```bash
+bash scripts/codespace-dev.sh
+```
+
+Le script démarre PostgreSQL et le service d'IA avec Docker Compose, prépare `backend/.env`, applique les migrations, lance l'API en arrière-plan puis le frontend. Ouvrez ensuite le port **3000** dans l'onglet **Ports** de Codespaces.
+
+Next relaie les appels `/api/v1` vers l'API grâce à `API_PROXY_TARGET` : le port 3001 peut rester privé.
+
+Comptes de démonstration :
+
+- `admin@erp.local` ;
+- `stock.manager@erp.local` ;
+- `viewer@erp.local`.
+
+Les mots de passe sont ceux définis par les variables `SEED_ADMIN_PASSWORD`, `SEED_STOCK_MANAGER_PASSWORD` et `SEED_VIEWER_PASSWORD` dans `backend/.env`.
+
+## Déploiement
+
+Les offres gratuites suffisent pour une démonstration, mais leurs limites sont à vérifier sur chaque site.
+
+### Base de données (Neon)
+
+Créer une base PostgreSQL sur Neon et récupérer son URL de connexion pour la variable `DATABASE_URL`.
+
+Créer ensuite les tables et les comptes depuis un poste :
+
+```bash
+cd backend
+npm install
+DATABASE_URL="<url neon>" npx prisma migrate deploy
+DATABASE_URL="<url neon>" SEED_ADMIN_PASSWORD="…" SEED_STOCK_MANAGER_PASSWORD="…" SEED_VIEWER_PASSWORD="…" npx prisma db seed
+```
+
+### Service d'IA (optionnel, Render)
+
+Déployer `ai-service/` sur Render en **Web Service Docker**, avec `ai-service` comme Root Directory et la variable `PORT=8000`.
+
+Sans ce service, le backend applique la règle de secours.
+
+### Backend (Render)
+
+Déployer le backend sur Render en **Web Service Docker**, avec `backend` comme Root Directory et les variables suivantes :
+
+- `DATABASE_URL` : l'URL Neon ;
+- `JWT_SECRET` : un secret long et aléatoire ;
+- `CORS_ORIGINS` : l'URL Vercel, sans `/` final ;
+- `AI_SERVICE_URL` : l'URL du service d'IA, si déployé.
+
+### Frontend (Vercel)
+
+Déployer le frontend sur Vercel avec `frontend` comme Root Directory et la variable `NEXT_PUBLIC_API_BASE_URL=https://<api>.onrender.com/api/v1`.
+
+Une variable `NEXT_PUBLIC_…` modifiée demande un redéploiement.
+
+### Finalisation
+
+Mettre l'URL Vercel exacte dans `CORS_ORIGINS` sur Render, puis redéployer le backend.
+
+L'offre gratuite de Render met les services en veille : ouvrir `https://<api>.onrender.com/api/docs` deux minutes avant une démonstration.
+
+Ne jamais committer de `.env` ni de secret.
 
 ## Tests
 
