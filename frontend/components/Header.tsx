@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, UserRound, LogOut } from "lucide-react";
+import { Bell, UserRound, LogOut, Menu } from "lucide-react";
 import {
   getUserRoleSnapshot,
   getServerUserRoleSnapshot,
@@ -20,7 +20,15 @@ const roleLabels: Record<UserRole, string> = {
   VIEWER: "Consultation seule",
 };
 
-export default function Header() {
+export default function Header({
+  onMenuClick,
+  menuOpen,
+  menuButtonRef,
+}: {
+  onMenuClick: () => void;
+  menuOpen: boolean;
+  menuButtonRef: React.RefObject<HTMLButtonElement | null>;
+}) {
   const router = useRouter();
 
   const role = useSyncExternalStore(
@@ -45,10 +53,22 @@ export default function Header() {
   };
 
   return (
-    <header className="flex min-h-20 items-center justify-end border-b border-[#e9ebf5] bg-white px-8 py-4">
+    <header className="flex min-h-20 items-center border-b border-[#e9ebf5] bg-white px-4 py-4 lg:px-8">
+
+      <button
+        ref={menuButtonRef}
+        type="button"
+        onClick={onMenuClick}
+        aria-label="Ouvrir le menu"
+        aria-expanded={menuOpen}
+        aria-controls="app-sidebar"
+        className="rounded-xl p-2 text-text-secondary hover:bg-background lg:hidden"
+      >
+        <Menu size={22} aria-hidden="true" />
+      </button>
 
       {/* Actions utilisateur */}
-      <div className="flex items-center gap-5">
+      <div className="ml-auto flex items-center gap-5">
 
         {/* Notifications */}
         {canViewAlerts ? (
