@@ -300,7 +300,7 @@ export default function UsersPage() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-[#e9ebf5] px-3 py-2 text-xs font-medium text-[#343b60] transition hover:bg-[#f3f4fb]"
                         aria-label={`Modifier ${user.fullName}`}
                       >
-                        <Pencil size={14} />
+                        <Pencil size={14} aria-hidden="true" />
                         Modifier
                       </button>
 
@@ -312,9 +312,9 @@ export default function UsersPage() {
                         aria-label={`Supprimer ${user.fullName}`}
                       >
                         {deletingId === user.id ? (
-                          <Loader2 className="animate-spin" size={14} />
+                          <Loader2 className="animate-spin" size={14} aria-hidden="true" />
                         ) : (
-                          <Trash2 size={14} />
+                          <Trash2 size={14} aria-hidden="true" />
                         )}
                         Supprimer
                       </button>

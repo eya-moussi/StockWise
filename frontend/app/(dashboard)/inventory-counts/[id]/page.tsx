@@ -211,7 +211,7 @@ export default function InventoryCountDetailsPage() {
                       void load(true);
                     }}
                   >
-                    <RefreshCw size={14} />
+                    <RefreshCw size={14} aria-hidden="true" />
                     Retry
                   </button>
                 )}

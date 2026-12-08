@@ -123,7 +123,7 @@ export default function Header() {
             onClick={() => router.push("/alerts")}
             className="relative rounded-xl p-2 text-[#6b7194] transition-colors hover:bg-[#f3f4fb] hover:text-[#6d5ef0]"
           >
-            <Bell size={21} />
+            <Bell size={21} aria-hidden="true" />
             {toVerifyCount > 0 ? (
               <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold leading-5 text-white">
                 {toVerifyCount > 99 ? "99+" : toVerifyCount}
@@ -158,7 +158,7 @@ export default function Header() {
             onClick={handleLogout}
             className="flex items-center gap-2 rounded-xl border border-[#e9ebf5] px-3 py-2 text-sm font-medium text-[#6b7194] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
           >
-            <LogOut size={17} />
+            <LogOut size={17} aria-hidden="true" />
             <span className="hidden sm:inline">Logout</span>
           </button>
 
