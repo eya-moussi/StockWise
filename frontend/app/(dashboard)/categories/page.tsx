@@ -18,6 +18,7 @@ import {
 } from "@/services/categories";
 import RoleGate from "@/components/RoleGate";
 import Pagination from "@/components/Pagination";
+import TableSkeleton from "@/components/TableSkeleton";
 import {
   getServerUserRoleSnapshot,
   getUserRoleSnapshot,
@@ -142,9 +143,13 @@ export default function CategoriesPage() {
 
   if (isLoading) {
     return (
-      <div className="py-10 text-center text-[#6b7194]">
-        Chargement des catégories...
-      </div>
+      <TableSkeleton
+        columns={[
+          "ID",
+          "Nom de la catégorie",
+          ...(showActions ? ["Actions"] : []),
+        ]}
+      />
     );
   }
 
@@ -167,11 +172,6 @@ export default function CategoriesPage() {
     <div className="mx-auto max-w-7xl">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-            <Tags size={17} />
-            Gestion du stock
-          </div>
-
           <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
             Catégories
           </h1>

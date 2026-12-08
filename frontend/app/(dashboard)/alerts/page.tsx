@@ -25,6 +25,8 @@ import {
   type ReviewStatus,
 } from "@/services/alerts";
 import Pagination from "@/components/Pagination";
+import { productsService } from "@/services/products";
+import { getMovementLabel } from "@/lib/movement-labels";
 
 const PAGE_SIZE = 10;
 
@@ -50,7 +52,11 @@ function formatDate(value: string | null) {
     return "—";
   }
 
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleString("fr-FR");
+}
+
+function formatScore(value: number) {
+  return value.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 }
 
 export default function AlertsPage() {
@@ -89,6 +95,12 @@ export default function AlertsPage() {
     queryKey: ["alerts", filters],
     queryFn: () => alertsService.getAll(filters),
   });
+
+  const { data: productsData } = useQuery({
+    queryKey: ["products"],
+    queryFn: () => productsService.getAll({ limit: 100 }),
+  });
+  const products = productsData?.data ?? [];
 
   const totalPages = Math.max(1, Math.ceil(alerts.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -136,11 +148,6 @@ export default function AlertsPage() {
   return (
     <div className="mx-auto max-w-7xl">
       <div className="mb-8">
-        <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-          <ShieldAlert size={17} />
-          Détection des anomalies
-        </div>
-
         <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
           Alertes d&apos;anomalies
         </h1>
@@ -181,20 +188,24 @@ export default function AlertsPage() {
               htmlFor="alert-filter-product-id"
               className="mb-1.5 block text-sm text-[#343b60]"
             >
-              ID produit
+              Produit
             </label>
-            <input
+            <select
               id="alert-filter-product-id"
-              type="number"
-              min={1}
-              placeholder="Ex. 4"
               value={productId}
               onChange={(event) => {
                 setProductId(event.target.value);
                 setPage(1);
               }}
               className={fieldClass}
-            />
+            >
+              <option value="">Tous les produits</option>
+              {products.map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
@@ -247,8 +258,41 @@ export default function AlertsPage() {
       </div>
 
       {isLoading ? (
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-6 text-sm text-[#6b7194] shadow-sm">
-          Chargement des alertes...
+        <div role="status" aria-label="Chargement des alertes" className="space-y-5">
+          {Array.from({ length: 5 }, (_, index) => (
+            <article
+              key={index}
+              className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm"
+            >
+              <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <div className="h-6 w-24 rounded-full bg-[#eef0f7] motion-safe:animate-pulse" />
+                    <div className="h-3 w-20 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                  </div>
+
+                  <div className="h-5 w-72 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                  <div className="mt-2 h-3 w-56 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                </div>
+
+                <div className="rounded-xl bg-[#f7f8fd] px-4 py-3">
+                  <div className="h-5 w-36 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-3">
+                {Array.from({ length: 3 }, (_, column) => (
+                  <div key={column}>
+                    <div className="h-3 w-16 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                    <div className="mt-2 h-4 w-32 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-5 h-11 rounded-xl border border-[#e9ebf5]" />
+            </article>
+          ))}
+          <span className="sr-only">Chargement des alertes...</span>
         </div>
       ) : isError ? (
         <div
@@ -296,7 +340,7 @@ export default function AlertsPage() {
 
                   <h2 className="text-lg font-semibold text-[#0f1535]">
                     {alert.movement.product.name} —{" "}
-                    {alert.movement.type} de {alert.movement.quantity}
+                    {getMovementLabel(alert.movement.type)} de {alert.movement.quantity}
                   </h2>
 
                   <p className="mt-1 text-sm text-[#6b7194]">
@@ -306,11 +350,8 @@ export default function AlertsPage() {
                 </div>
 
                 <div className="rounded-xl bg-[#f7f8fd] px-4 py-3 text-right">
-                  <p className="text-xs uppercase tracking-wide text-[#9298b4]">
-                    Score / seuil
-                  </p>
                   <p className="text-lg font-bold text-[#0f1535]">
-                    {alert.score.toFixed(4)} / {alert.threshold.toFixed(4)}
+                    Score {formatScore(alert.score)} (seuil {formatScore(alert.threshold)})
                   </p>
                 </div>
               </div>
@@ -364,7 +405,7 @@ export default function AlertsPage() {
                           className="flex flex-wrap items-center justify-between gap-2 text-sm text-[#6b7194]"
                         >
                           <span className="font-medium text-[#343b60]">
-                            {movement.type} · {movement.quantity}
+                            {getMovementLabel(movement.type)} · {movement.quantity}
                           </span>
                           <span>
                             {movement.warehouse.name} ·{" "}

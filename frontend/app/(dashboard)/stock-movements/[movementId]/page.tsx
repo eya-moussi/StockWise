@@ -9,20 +9,11 @@ import {
   ArrowLeft,
   ArrowLeftRight,
   ArrowUpRight,
-  Package,
   RotateCcw,
 } from "lucide-react";
 
 import { stockMovementsService } from "@/services/stock-movements";
-
-const movementLabels: Record<string, string> = {
-  IN: "Entrée",
-  OUT: "Sortie",
-  TRANSFER: "Transfert",
-  RETURN_CLIENT: "Retour client",
-  RETURN_SUPPLIER: "Retour fournisseur",
-  CORRECTION: "Correction",
-};
+import { getMovementLabel } from "@/lib/movement-labels";
 
 function getMovementStyle(type: string) {
   switch (type) {
@@ -94,8 +85,8 @@ export default function StockMovementDetailsPage() {
 
       {isLoading ? (
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-8 shadow-sm">
-          <div className="h-6 w-52 animate-pulse rounded bg-[#eef0f7]" />
-          <div className="mt-4 h-4 w-72 animate-pulse rounded bg-[#eef0f7]" />
+          <div className="h-6 w-52 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
+          <div className="mt-4 h-4 w-72 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
         </div>
       ) : isError || !movement ? (
         <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
@@ -104,11 +95,6 @@ export default function StockMovementDetailsPage() {
       ) : (
         <>
           <div className="mb-8">
-            <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-              <Package size={17} />
-              Gestion du stock
-            </div>
-
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="font-mono text-2xl font-bold tracking-tight text-[#0f1535] sm:text-3xl">
                 {movement.reference}
@@ -120,7 +106,7 @@ export default function StockMovementDetailsPage() {
                 className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold ${getMovementStyle(movement.type)}`}
               >
                 {getMovementIcon(movement.type)}
-                {movementLabels[movement.type] ?? movement.type}
+                {getMovementLabel(movement.type)}
               </span>
             </div>
 

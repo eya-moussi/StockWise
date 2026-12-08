@@ -16,7 +16,9 @@ function getAllowedRoles(pathname: string): readonly UserRole[] | null {
 
   if (
     pathname === "/audit-logs" ||
-    pathname.startsWith("/audit-logs/")
+    pathname.startsWith("/audit-logs/") ||
+    pathname === "/users" ||
+    pathname.startsWith("/users/")
   ) {
     return adminOnly; 
   }
@@ -30,6 +32,7 @@ function getAllowedRoles(pathname: string): readonly UserRole[] | null {
     "/stock-movements/create",
     "/stock-movements/transfer",
     "/stock-movements/return",
+    "/stock-movements/correction",
   ];
 
   if (
@@ -88,7 +91,7 @@ export default function ProtectedRoute({
   if (!isAuthorized) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f3f4fb]">
-        <p className="text-sm text-[#6b7194]">Loading...</p>
+        <p className="text-sm text-[#6b7194]">Chargement…</p>
       </div>
     );
   }

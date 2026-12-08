@@ -211,7 +211,7 @@ export default function InventoryCountForm() {
       setError(
         getErrorMessage(
           mutationError,
-          "Unable to create the inventory count. Please check your data.",
+          "Impossible de créer l'inventaire. Veuillez vérifier vos données.",
         ),
       );
     },
@@ -242,17 +242,17 @@ export default function InventoryCountForm() {
     setError("");
 
     if (warehousesQuery.isLoading || productsQuery.isLoading) {
-      setError("Please wait for the warehouse and product data to load.");
+      setError("Veuillez attendre le chargement des entrepôts et des produits.");
       return;
     }
 
     if (!Number.isInteger(selectedWarehouseId) || selectedWarehouseId < 1) {
-      setError("Please select a warehouse.");
+      setError("Veuillez sélectionner un entrepôt.");
       return;
     }
 
     if (enteredRowCount(rows, counts) === 0) {
-      setError("Please enter a counted quantity for at least one product.");
+      setError("Veuillez saisir une quantité comptée pour au moins un produit.");
       return;
     }
 
@@ -270,7 +270,7 @@ export default function InventoryCountForm() {
 
       if (countedQty === null) {
         nextRowErrors[product.id] =
-          "Enter a whole number greater than or equal to 0.";
+          "Saisissez un nombre entier supérieur ou égal à 0.";
         continue;
       }
 
@@ -279,7 +279,7 @@ export default function InventoryCountForm() {
 
       if (difference !== 0 && !justification) {
         nextRowErrors[product.id] =
-          "A justification is required for a non-zero discrepancy.";
+          "Une justification est obligatoire en cas d'écart non nul.";
         continue;
       }
 
@@ -292,7 +292,7 @@ export default function InventoryCountForm() {
 
     if (Object.keys(nextRowErrors).length > 0) {
       setRowErrors(nextRowErrors);
-      setError("Please fix the highlighted products before creating the count.");
+      setError("Veuillez corriger les produits signalés avant de créer l'inventaire.");
       return;
     }
 
@@ -312,7 +312,7 @@ export default function InventoryCountForm() {
           htmlFor="warehouse"
           className="mb-2 block text-sm font-medium text-[#343b60]"
         >
-          Warehouse *
+          Entrepôt *
         </label>
 
         <select
@@ -331,8 +331,8 @@ export default function InventoryCountForm() {
         >
           <option value="">
             {warehousesQuery.isLoading
-              ? "Loading warehouses..."
-              : "Select a warehouse"}
+              ? "Chargement des entrepôts..."
+              : "Sélectionnez un entrepôt"}
           </option>
 
           {(warehousesQuery.data ?? []).map((warehouse) => (
@@ -343,8 +343,8 @@ export default function InventoryCountForm() {
         </select>
 
         <p className="mt-2 text-xs text-[#9298b4]">
-          The count compares the quantities you enter with the stock currently
-          recorded for the selected warehouse.
+          L’inventaire compare les quantités saisies avec le stock actuellement
+          enregistré pour l’entrepôt sélectionné.
         </p>
       </div>
 
@@ -352,9 +352,9 @@ export default function InventoryCountForm() {
         <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           <AlertCircle size={18} className="mt-0.5 shrink-0" />
           <div>
-            <p className="font-semibold">Unable to load inventory data.</p>
+            <p className="font-semibold">Impossible de charger les données d’inventaire.</p>
             <p className="mt-1">
-              Check your connection and try again before creating a count.
+              Vérifiez votre connexion et réessayez avant de créer un inventaire.
             </p>
             <button
               type="button"
@@ -365,7 +365,7 @@ export default function InventoryCountForm() {
                 void stockLevelsQuery.refetch();
               }}
             >
-              Retry
+              Réessayer
             </button>
           </div>
         </div>
@@ -376,10 +376,10 @@ export default function InventoryCountForm() {
           <div className="flex flex-col gap-4 border-b border-[#e9ebf5] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="text-base font-semibold text-[#0f1535]">
-                Products in this warehouse
+                Produits de cet entrepôt
               </h3>
               <p className="mt-1 text-xs text-[#6b7194]">
-                Enter the physical quantity found for each product you counted.
+                Saisissez la quantité physique trouvée pour chaque produit compté.
               </p>
             </div>
 
@@ -387,7 +387,7 @@ export default function InventoryCountForm() {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search by name or reference"
+              placeholder="Rechercher par nom ou référence"
               aria-label="Rechercher un produit par nom ou référence"
               className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] sm:max-w-xs"
             />
@@ -398,7 +398,7 @@ export default function InventoryCountForm() {
               {[0, 1, 2].map((item) => (
                 <div
                   key={item}
-                  className="h-12 animate-pulse rounded-xl bg-[#eef0f7]"
+                  className="h-12 motion-safe:animate-pulse rounded-xl bg-[#eef0f7]"
                 />
               ))}
             </div>
@@ -407,13 +407,13 @@ export default function InventoryCountForm() {
               <PackageSearch size={32} className="text-[#9298b4]" />
               <p className="text-sm font-medium text-[#343b60]">
                 {rows.length === 0
-                  ? "No products are available."
-                  : "No products match your search."}
+                  ? "Aucun produit n'est disponible."
+                  : "Aucun produit ne correspond à votre recherche."}
               </p>
               <p className="text-xs text-[#9298b4]">
                 {rows.length === 0
-                  ? "Add products before creating an inventory count."
-                  : "Try a different name or reference."}
+                  ? "Ajoutez des produits avant de créer un inventaire."
+                  : "Essayez un autre nom ou une autre référence."}
               </p>
             </div>
           ) : (
@@ -421,10 +421,10 @@ export default function InventoryCountForm() {
               <table className="w-full min-w-[820px]">
                 <thead className="bg-[#f8f8fd]">
                   <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
-                    <th className="px-5 py-3">Product</th>
-                    <th className="px-5 py-3 text-right">Theoretical</th>
-                    <th className="px-5 py-3">Counted</th>
-                    <th className="px-5 py-3 text-right">Difference</th>
+                    <th className="px-5 py-3">Produit</th>
+                    <th className="px-5 py-3 text-right">Théorique</th>
+                    <th className="px-5 py-3">Compté</th>
+                    <th className="px-5 py-3 text-right">Écart</th>
                     <th className="px-5 py-3">Justification</th>
                   </tr>
                 </thead>
@@ -466,7 +466,7 @@ export default function InventoryCountForm() {
                             onChange={(event) =>
                               updateCount(product.id, event.target.value)
                             }
-                            placeholder="Not counted"
+                            placeholder="Non compté"
                             aria-label={`Quantité comptée pour ${product.name}`}
                             className="w-32 rounded-lg border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] transition focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
                           />
@@ -501,13 +501,13 @@ export default function InventoryCountForm() {
                                   event.target.value,
                                 )
                               }
-                              placeholder="Explain the discrepancy"
+                              placeholder="Expliquez l'écart"
                               aria-label={`Justification pour ${product.name}`}
                               className="w-56 rounded-lg border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
                             />
                           ) : (
                             <span className="text-sm text-[#9298b4]">
-                              {hasInput ? "Not required" : "—"}
+                              {hasInput ? "Non requis" : "—"}
                             </span>
                           )}
                         </td>
@@ -538,7 +538,7 @@ export default function InventoryCountForm() {
               <span className="font-semibold text-[#0f1535]">
                 {countedRows.length}
               </span>{" "}
-              product{countedRows.length === 1 ? "" : "s"} counted
+              {countedRows.length === 1 ? "produit compté" : "produits comptés"}
             </span>
 
             <span
@@ -548,12 +548,12 @@ export default function InventoryCountForm() {
                   : "text-[#6b7194]"
               }
             >
-              {discrepancyCount} discrepanc
-              {discrepancyCount === 1 ? "y" : "ies"}
+              {discrepancyCount}{" "}
+              {discrepancyCount === 1 ? "écart" : "écarts"}
             </span>
 
             <span className={differenceClass(netDifference)}>
-              Net difference {formatDifference(netDifference)}
+              Écart net {formatDifference(netDifference)}
             </span>
           </div>
 
@@ -563,11 +563,11 @@ export default function InventoryCountForm() {
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#6d5ef0] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {mutation.isPending ? (
-              "Creating count..."
+              "Création de l'inventaire..."
             ) : (
               <>
                 <CheckCircle2 size={17} />
-                Create Count
+                Créer l’inventaire
               </>
             )}
           </button>

@@ -27,11 +27,22 @@ function formatDate(value: string): string {
     return "—";
   }
 
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString("fr-FR", {
     year: "numeric",
     month: "short",
     day: "numeric",
   });
+}
+
+function formatStatus(status: string): string {
+  switch (status) {
+    case "DRAFT":
+      return "Brouillon";
+    case "VALIDATED":
+      return "Validé";
+    default:
+      return status;
+  }
 }
 
 function getStatusStyle(status: string) {
@@ -60,7 +71,7 @@ export default function InventoryCountsPage() {
         const data = await getInventoryCounts();
         setCounts(data as InventoryCount[]);
       } catch (err) {
-        console.error("Failed to load inventory counts:", err);
+        console.error("Échec du chargement des inventaires :", err);
         setError(true);
       } finally {
         setLoading(false);
@@ -74,8 +85,8 @@ export default function InventoryCountsPage() {
     return (
       <div className="mx-auto max-w-7xl">
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm">
-          <div className="h-4 w-40 animate-pulse rounded bg-[#eef0f7]" />
-          <div className="mt-3 h-4 w-64 animate-pulse rounded bg-[#eef0f7]" />
+          <div className="h-4 w-40 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
+          <div className="mt-3 h-4 w-64 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
         </div>
       </div>
     );
@@ -85,14 +96,14 @@ export default function InventoryCountsPage() {
     return (
       <div className="mx-auto max-w-7xl">
         <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
-          <p className="font-semibold">Failed to load inventory counts.</p>
-          <p className="mt-1">Check your connection and try again.</p>
+          <p className="font-semibold">Échec du chargement des inventaires.</p>
+          <p className="mt-1">Vérifiez votre connexion et réessayez.</p>
           <button
             type="button"
             className="mt-4 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
             onClick={() => setReloadKey((key) => key + 1)}
           >
-            Retry
+            Réessayer
           </button>
         </div>
       </div>
@@ -103,17 +114,12 @@ export default function InventoryCountsPage() {
     <div className="mx-auto max-w-7xl">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-            <ClipboardList size={17} />
-            Inventory control
-          </div>
-
           <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
-            Inventory Counts
+            Inventaires
           </h1>
 
           <p className="mt-2 text-sm text-[#6b7194]">
-            Compare counted stock with recorded inventory.
+            Comparez les stocks comptés avec l’inventaire enregistré.
           </p>
         </div>
 
@@ -123,28 +129,28 @@ export default function InventoryCountsPage() {
           className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#6d5ef0] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
         >
           <Plus size={18} />
-          Create Count
+          Créer un inventaire
         </Link>
 </RoleGate>
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
-          <p className="text-sm text-[#6b7194]">Total counts</p>
+          <p className="text-sm text-[#6b7194]">Total des inventaires</p>
           <p className="mt-2 text-2xl font-bold text-[#0f1535]">
             {counts.length}
           </p>
         </div>
 
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
-          <p className="text-sm text-[#6b7194]">Draft</p>
+          <p className="text-sm text-[#6b7194]">Brouillons</p>
           <p className="mt-2 text-2xl font-bold text-amber-600">
             {counts.filter((count) => count.status === "DRAFT").length}
           </p>
         </div>
 
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
-          <p className="text-sm text-[#6b7194]">Validated</p>
+          <p className="text-sm text-[#6b7194]">Validés</p>
           <p className="mt-2 text-2xl font-bold text-emerald-600">
             {counts.filter((count) => count.status === "VALIDATED").length}
           </p>
@@ -154,9 +160,9 @@ export default function InventoryCountsPage() {
       {counts.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#d9dcef] bg-white p-12 text-center">
           <ClipboardList size={32} className="mx-auto mb-3 text-[#9298b4]" />
-          <p className="text-sm text-[#6b7194]">No inventory counts found.</p>
+          <p className="text-sm text-[#6b7194]">Aucun inventaire trouvé.</p>
           <p className="mt-2 text-sm text-[#9298b4]">
-            Create your first inventory count to begin.
+            Créez votre premier inventaire pour commencer.
           </p>
         </div>
       ) : (
@@ -166,10 +172,10 @@ export default function InventoryCountsPage() {
               <thead className="bg-[#f8f8fd]">
                 <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
                   <th className="px-6 py-4">Date</th>
-                  <th className="px-6 py-4">Warehouse</th>
-                  <th className="px-6 py-4">Products</th>
-                  <th className="px-6 py-4">Discrepancies</th>
-                  <th className="px-6 py-4">Status</th>
+                  <th className="px-6 py-4">Entrepôt</th>
+                  <th className="px-6 py-4">Produits</th>
+                  <th className="px-6 py-4">Écarts</th>
+                  <th className="px-6 py-4">Statut</th>
                   <th className="px-6 py-4 text-right">Action</th>
                 </tr>
               </thead>
@@ -190,7 +196,7 @@ export default function InventoryCountsPage() {
                       </td>
 
                       <td className="px-6 py-4 text-sm font-semibold text-[#0f1535]">
-                        {count.warehouse?.name ?? "Unknown warehouse"}
+                        {count.warehouse?.name ?? "Entrepôt inconnu"}
                       </td>
 
                       <td className="px-6 py-4 text-sm text-[#6b7194]">
@@ -213,7 +219,7 @@ export default function InventoryCountsPage() {
                             count.status,
                           )}`}
                         >
-                          {count.status}
+                          {formatStatus(count.status)}
                         </span>
                       </td>
 
@@ -222,7 +228,7 @@ export default function InventoryCountsPage() {
                           href={`/inventory-counts/${count.id}`}
                           className="text-sm font-semibold text-[#6d5ef0] transition hover:text-[#5b4ce0]"
                         >
-                          Open →
+                          Ouvrir →
                         </Link>
                       </td>
                     </tr>

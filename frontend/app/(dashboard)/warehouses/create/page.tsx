@@ -9,7 +9,6 @@ import {
   ArrowLeft,
   Plus,
   Trash2,
-  Warehouse as WarehouseIcon,
 } from "lucide-react";
 
 import {
@@ -146,11 +145,6 @@ export default function CreateWarehousePage() {
 
       {/* En-tête */}
       <div className="mb-8">
-        <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-          <WarehouseIcon size={17} />
-          Gestion du stock
-        </div>
-
         <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
           Ajouter un entrepôt
         </h1>

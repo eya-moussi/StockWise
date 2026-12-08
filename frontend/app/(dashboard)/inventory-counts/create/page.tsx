@@ -1,21 +1,15 @@
-import { ClipboardList } from "lucide-react";
 import InventoryCountForm from "@/components/inventory-counts/InventoryCountForm";
 
 export default function Page() {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-8">
-        <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-          <ClipboardList size={17} />
-          Inventory
-        </div>
-
         <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
-          Inventory Count
+          Inventaire physique
         </h1>
 
         <p className="mt-2 text-sm text-[#6b7194]">
-          Create a physical inventory count and record the quantities found.
+          Créez un inventaire physique et enregistrez les quantités constatées.
         </p>
       </div>
 

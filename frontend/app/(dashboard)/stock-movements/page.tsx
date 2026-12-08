@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Search,
   Plus,
-  Package,
   Truck,
   SlidersHorizontal,
 } from "lucide-react";
@@ -22,17 +21,9 @@ import {
 import { stockMovementsService, StockMovement } from "@/services/stock-movements";
 import { productsService } from "@/services/products";
 import { warehousesService } from "@/services/warehouses";
+import { getMovementLabel } from "@/lib/movement-labels";
 
 const PAGE_SIZE = 10;
-
-const movementLabels: Record<string, string> = {
-  IN: "Entrée",
-  OUT: "Sortie",
-  TRANSFER: "Transfert",
-  RETURN_CLIENT: "Retour client",
-  RETURN_SUPPLIER: "Retour fournisseur",
-  CORRECTION: "Correction",
-};
 
 function getMovementStyle(type: string) {
   switch (type) {
@@ -148,11 +139,6 @@ export default function StockMovementsPage() {
 {/* En-tête */}
 <div className="mb-8 flex flex-col gap-5">
   <div>
-    <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-      <Package size={17} />
-      Gestion du stock
-    </div>
-
     <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
       Mouvements de stock
     </h1>
@@ -208,7 +194,7 @@ export default function StockMovementsPage() {
 
       {/* Filtres */}
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
-        <div className="flex items-center gap-3 rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 shadow-sm">
+        <div className="flex items-center gap-3 rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-[#6d5ef0]">
           <Search size={18} className="shrink-0 text-[#9298b4]" />
           <input
             aria-label="Rechercher un mouvement"
@@ -291,11 +277,17 @@ export default function StockMovementsPage() {
 
             <tbody>
               {isLoading ? (
-                <tr>
-                  <td colSpan={9} className="px-6 py-12 text-center text-sm text-[#6b7194]">
-                    Chargement des mouvements...
-                  </td>
-                </tr>
+                <>
+                  {Array.from({ length: 5 }, (_, row) => (
+                    <tr key={row} className="border-b border-[#f0f1f8] last:border-0">
+                      {Array.from({ length: 9 }, (_, column) => (
+                        <td key={column} className="px-5 py-4">
+                          <div className="h-4 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </>
               ) : isError ? null : filteredMovements.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="px-6 py-12 text-center text-sm text-[#9298b4]">
@@ -320,7 +312,7 @@ export default function StockMovementsPage() {
                     <td className="px-5 py-4">
                       <span className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold ${getMovementStyle(movement.type)}`}>
                         {getMovementIcon(movement.type)}
-                        {movementLabels[movement.type] ?? movement.type}
+                        {getMovementLabel(movement.type)}
                       </span>
                     </td>
 

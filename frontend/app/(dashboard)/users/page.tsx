@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Users,
   ShieldAlert,
   Loader2,
   Plus,
@@ -15,6 +14,7 @@ import {
 
 import { getUserId } from "@/lib/auth";
 import Pagination from "@/components/Pagination";
+import TableSkeleton from "@/components/TableSkeleton";
 import {
   usersService,
   User,
@@ -195,10 +195,9 @@ export default function UsersPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-20 text-[#6b7194]">
-        <Loader2 className="mr-2 animate-spin" size={20} />
-        Chargement des utilisateurs...
-      </div>
+      <TableSkeleton
+        columns={["Nom complet", "E-mail", "Rôle", "Inscrit le", "Actions"]}
+      />
     );
   }
 
@@ -232,11 +231,6 @@ export default function UsersPage() {
       {/* En-tête */}
       <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-            <Users size={17} />
-            Administration
-          </div>
-
           <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
             Utilisateurs
           </h1>
@@ -270,7 +264,7 @@ export default function UsersPage() {
             <thead>
               <tr className="border-b border-[#e9ebf5] text-[#6b7194]">
                 <th className="pb-3 font-medium">Nom complet</th>
-                <th className="pb-3 font-medium">Email</th>
+                <th className="pb-3 font-medium">E-mail</th>
                 <th className="pb-3 font-medium">Rôle</th>
                 <th className="pb-3 font-medium">Inscrit le</th>
                 <th className="pb-3 text-right font-medium">Actions</th>
@@ -300,7 +294,7 @@ export default function UsersPage() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-[#e9ebf5] px-3 py-2 text-xs font-medium text-[#343b60] transition hover:bg-[#f3f4fb]"
                         aria-label={`Modifier ${user.fullName}`}
                       >
-                        <Pencil size={14} />
+                        <Pencil size={14} aria-hidden="true" />
                         Modifier
                       </button>
 
@@ -312,9 +306,9 @@ export default function UsersPage() {
                         aria-label={`Supprimer ${user.fullName}`}
                       >
                         {deletingId === user.id ? (
-                          <Loader2 className="animate-spin" size={14} />
+                          <Loader2 className="motion-safe:animate-spin" size={14} aria-hidden="true" />
                         ) : (
-                          <Trash2 size={14} />
+                          <Trash2 size={14} aria-hidden="true" />
                         )}
                         Supprimer
                       </button>
