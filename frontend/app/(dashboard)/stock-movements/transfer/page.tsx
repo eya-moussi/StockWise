@@ -138,7 +138,6 @@ export default function TransferStockPage() {
       </Link>
 
       <div className="mb-8">
-        <p className="mb-2 text-sm text-[#6b7194]">Gestion du stock</p>
         <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
           Transfert de stock
         </h1>

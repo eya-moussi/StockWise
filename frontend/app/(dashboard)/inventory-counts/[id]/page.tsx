@@ -6,7 +6,6 @@ import { useParams } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
-  ClipboardList,
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
@@ -253,11 +252,6 @@ export default function InventoryCountDetailsPage() {
       </Link>
 
       <div className="mb-8">
-        <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-          <ClipboardList size={17} />
-          Revue de l’inventaire
-        </div>
-
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">

@@ -105,11 +105,6 @@ export default function AuditLogsPage() {
   return (
     <div className="mx-auto max-w-7xl">
       <div className="mb-8">
-        <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-          <ScrollText size={17} />
-          Activité du système
-        </div>
-
         <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
           Journaux d’audit
         </h1>

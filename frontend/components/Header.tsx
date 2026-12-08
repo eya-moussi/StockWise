@@ -2,7 +2,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, UserRound, LogOut } from "lucide-react";
 import {
@@ -14,41 +14,6 @@ import {
 } from "@/lib/auth";
 import { alertsService } from "@/services/alerts";
 
-const pageInfo: Record<string, { title: string; description: string }> = {
-  "/dashboard": {
-    title: "Tableau de bord",
-    description: "Vue d'ensemble de votre activité",
-  },
-  "/products": {
-    title: "Produits",
-    description: "Gérez votre catalogue de produits",
-  },
-  "/categories": {
-    title: "Catégories",
-    description: "Organisez vos produits par catégorie",
-  },
-  "/warehouses": {
-    title: "Entrepôts",
-    description: "Consultez et gérez vos entrepôts",
-  },
-  "/stock-movements": {
-    title: "Mouvements de stock",
-    description: "Suivez les entrées et sorties de stock",
-  },
-  "/inventory-counts": {
-    title: "Inventaires",
-    description: "Comparez le stock compté au stock enregistré",
-  },
-  "/alerts": {
-    title: "Alertes d'anomalies",
-    description: "Consultez et traitez les alertes à vérifier",
-  },
-  "/audit-logs": {
-    title: "Journaux d'audit",
-    description: "Consultez l'activité du système et des utilisateurs",
-  },
-};
-
 const roleLabels: Record<UserRole, string> = {
   ADMIN: "Administrateur",
   STOCK_MANAGER: "Gestionnaire de stock",
@@ -56,7 +21,6 @@ const roleLabels: Record<UserRole, string> = {
 };
 
 export default function Header() {
-  const pathname = usePathname();
   const router = useRouter();
 
   const role = useSyncExternalStore(
@@ -75,33 +39,13 @@ export default function Header() {
   });
   const toVerifyCount = toVerifyAlerts.length;
 
-  const currentPage =
-    pageInfo[pathname] ??
-    Object.entries(pageInfo).find(([href]) =>
-      pathname.startsWith(`${href}/`)
-    )?.[1] ?? {
-      title: "StockWise",
-      description: "Gestion intelligente de votre stock",
-    };
-
   const handleLogout = () => {
     logout();
     router.replace("/login");
   };
 
   return (
-    <header className="flex min-h-20 items-center justify-between border-b border-[#e9ebf5] bg-white px-8 py-4">
-
-      {/* Informations de la page */}
-      <div>
-        <h2 className="text-xl font-bold text-[#0f1535]">
-          {currentPage.title}
-        </h2>
-
-        <p className="mt-1 text-sm text-[#6b7194]">
-          {currentPage.description}
-        </p>
-      </div>
+    <header className="flex min-h-20 items-center justify-end border-b border-[#e9ebf5] bg-white px-8 py-4">
 
       {/* Actions utilisateur */}
       <div className="flex items-center gap-5">
@@ -143,10 +87,6 @@ export default function Header() {
 
             <div className="hidden text-left sm:block">
               <p className="text-sm font-semibold text-[#0f1535]">
-                Bienvenue
-              </p>
-
-              <p className="text-xs text-[#6b7194]">
                 {role ? roleLabels[role] : "Utilisateur"}
               </p>
             </div>

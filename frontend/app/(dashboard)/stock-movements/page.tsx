@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Search,
   Plus,
-  Package,
   Truck,
   SlidersHorizontal,
 } from "lucide-react";
@@ -148,11 +147,6 @@ export default function StockMovementsPage() {
 {/* En-tête */}
 <div className="mb-8 flex flex-col gap-5">
   <div>
-    <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-      <Package size={17} />
-      Gestion du stock
-    </div>
-
     <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
       Mouvements de stock
     </h1>

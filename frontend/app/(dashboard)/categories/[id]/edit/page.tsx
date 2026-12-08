@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Tags } from "lucide-react";
 import api from "@/lib/api";
 
 export default function EditCategoryPage() {
@@ -68,11 +67,6 @@ export default function EditCategoryPage() {
   return (
     <div className="mx-auto max-w-lg">
       <div className="mb-8">
-        <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-          <Tags size={17} />
-          Gestion du stock
-        </div>
-
         <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
           Modifier la catégorie
         </h1>

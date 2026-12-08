@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Users,
   ShieldAlert,
   Loader2,
   Plus,
@@ -232,11 +231,6 @@ export default function UsersPage() {
       {/* En-tête */}
       <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-            <Users size={17} />
-            Administration
-          </div>
-
           <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
             Utilisateurs
           </h1>

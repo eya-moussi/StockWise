@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Plus, Pencil, Trash2, X, Package } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, X } from "lucide-react";
 
 import { productsService, Product, ProductsResponse } from "@/services/products";
 import { categoriesService } from "@/services/categories";
@@ -202,11 +202,6 @@ export default function ProductsPage() {
       {/* En-tête */}
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-            <Package size={17} aria-hidden="true" />
-            Gestion du stock
-          </div>
-
           <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
             Produits
           </h1>

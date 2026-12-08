@@ -9,7 +9,6 @@ import {
   ArrowLeft,
   ArrowLeftRight,
   ArrowUpRight,
-  Package,
   RotateCcw,
 } from "lucide-react";
 
@@ -104,11 +103,6 @@ export default function StockMovementDetailsPage() {
       ) : (
         <>
           <div className="mb-8">
-            <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-              <Package size={17} />
-              Gestion du stock
-            </div>
-
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="font-mono text-2xl font-bold tracking-tight text-[#0f1535] sm:text-3xl">
                 {movement.reference}

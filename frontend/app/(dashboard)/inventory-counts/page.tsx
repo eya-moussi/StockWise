@@ -114,11 +114,6 @@ export default function InventoryCountsPage() {
     <div className="mx-auto max-w-7xl">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-            <ClipboardList size={17} />
-            Contrôle des stocks
-          </div>
-
           <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
             Inventaires
           </h1>

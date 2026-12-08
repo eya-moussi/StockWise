@@ -180,11 +180,6 @@ export default function LocationsPage() {
       </Link>
 
       <div className="mb-8">
-        <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-          <MapPin size={17} />
-          Gestion du stock
-        </div>
-
         <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
           Emplacements
         </h1>
