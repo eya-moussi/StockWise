@@ -166,9 +166,9 @@ export default function CreateReturnPage() {
         className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm sm:p-8"
       >
         <div className="mb-7">
-          <label className="mb-3 block text-sm font-semibold text-[#343b60]">
+          <p className="mb-3 block text-sm font-semibold text-[#343b60]">
             Type de retour
-          </label>
+          </p>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <button
@@ -219,10 +219,14 @@ export default function CreateReturnPage() {
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label className="mb-2 block text-sm font-medium text-[#343b60]">
+            <label
+              htmlFor="return-product"
+              className="mb-2 block text-sm font-medium text-[#343b60]"
+            >
               Produit *
             </label>
             <select
+              id="return-product"
               value={productId}
               onChange={(event) => {
                 const next = event.target.value;
@@ -241,7 +245,7 @@ export default function CreateReturnPage() {
                 }
               }}
               disabled={productsLoading}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0] disabled:opacity-60"
               required
             >
               <option value="">
@@ -265,10 +269,14 @@ export default function CreateReturnPage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-[#343b60]">
+            <label
+              htmlFor="return-warehouse"
+              className="mb-2 block text-sm font-medium text-[#343b60]"
+            >
               Entrepôt *
             </label>
             <select
+              id="return-warehouse"
               value={warehouseId}
               onChange={(event) => {
                 const next = event.target.value;
@@ -287,7 +295,7 @@ export default function CreateReturnPage() {
                 }
               }}
               disabled={warehousesLoading}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0] disabled:opacity-60"
               required
             >
               <option value="">
@@ -311,16 +319,20 @@ export default function CreateReturnPage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-[#343b60]">
+            <label
+              htmlFor="return-quantity"
+              className="mb-2 block text-sm font-medium text-[#343b60]"
+            >
               Quantité *
             </label>
             <input
+              id="return-quantity"
               type="number"
               min="1"
               step="1"
               value={quantity}
               onChange={(event) => setQuantity(event.target.value)}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
               required
             />
           </div>
@@ -339,7 +351,10 @@ export default function CreateReturnPage() {
         </div>
 
         {formError && (
-          <p className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <p
+            role="alert"
+            className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          >
             {formError}
           </p>
         )}

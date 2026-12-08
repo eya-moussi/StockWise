@@ -211,67 +211,6 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Inventory card */}
-              <div className="absolute left-[1%] top-[8%] w-[190px] rounded-xl border border-[#e8e7f2] bg-white p-4 shadow-xl shadow-[#34345c]/[0.08] transition duration-500 hover:-translate-y-2 hover:border-[#6d5ef0]/30">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#9999ad]">
-                    Inventory
-                  </span>
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                </div>
-
-                <div className="mt-3 flex items-end justify-between">
-                  <span className="text-2xl font-bold tracking-tight text-[#25253b]">
-                    98.4%
-                  </span>
-                  <span className="mb-1 text-[10px] font-medium text-emerald-600">
-                    accurate
-                  </span>
-                </div>
-
-                <div className="mt-3 h-1 overflow-hidden rounded-full bg-[#ededf5]">
-                  <div className="h-full w-[84%] rounded-full bg-[#6d5ef0]" />
-                </div>
-              </div>
-
-              {/* Movement card */}
-              <div className="absolute bottom-[-3%] right-[2%] w-[205px] rounded-xl border border-[#e8e7f2] bg-white p-4 shadow-xl shadow-[#34345c]/[0.08] transition duration-500 hover:-translate-y-2 hover:border-[#6d5ef0]/30">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#9999ad]">
-                    Stock movement
-                  </span>
-
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <path
-                      d="M5 12H19"
-                      stroke="#6d5ef0"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M13 6L19 12L13 18"
-                      stroke="#6d5ef0"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </div>
-
-                <div className="mt-3 flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#6d5ef0]/10">
-                    <span className="text-sm font-semibold text-[#6d5ef0]">↗</span>
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-[#44445c]">
-                      Incoming
-                    </div>
-                    <div className="text-[10px] text-[#a1a1b3]">
-                      Updated just now
-                    </div>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -387,7 +326,9 @@ export default function LoginPage() {
                       setError("");
                     }}
                     placeholder="you@company.com"
-                    className="h-14 w-full rounded-xl border border-[#e3e3ed] bg-white pl-12 pr-4 text-sm text-[#25253b] outline-none transition-all placeholder:text-[#b7b7c7] hover:border-[#c9c5ed] focus:border-[#6d5ef0] focus:shadow-[0_0_0_3px_rgba(109,94,240,0.10)]"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? "login-error" : undefined}
+                    className="h-14 w-full rounded-xl border border-[#e3e3ed] bg-white pl-12 pr-4 text-sm text-[#25253b] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition-all placeholder:text-[#b7b7c7] hover:border-[#c9c5ed] focus:border-[#6d5ef0] focus:shadow-[0_0_0_3px_rgba(109,94,240,0.10)] focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
                   />
                 </div>
               </div>
@@ -438,7 +379,9 @@ export default function LoginPage() {
                       setError("");
                     }}
                     placeholder="Enter your password"
-                    className="h-14 w-full rounded-xl border border-[#e3e3ed] bg-white pl-12 pr-12 text-sm text-[#25253b] outline-none transition-all placeholder:text-[#b7b7c7] hover:border-[#c9c5ed] focus:border-[#6d5ef0] focus:shadow-[0_0_0_3px_rgba(109,94,240,0.10)]"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? "login-error" : undefined}
+                    className="h-14 w-full rounded-xl border border-[#e3e3ed] bg-white pl-12 pr-12 text-sm text-[#25253b] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition-all placeholder:text-[#b7b7c7] hover:border-[#c9c5ed] focus:border-[#6d5ef0] focus:shadow-[0_0_0_3px_rgba(109,94,240,0.10)] focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
                   />
 
                   {/* Show / hide password */}
@@ -497,7 +440,7 @@ export default function LoginPage() {
 
               {/* Error */}
               {error && (
-                <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+                <div id="login-error" role="alert" className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
                   <svg
                     width="17"
                     height="17"

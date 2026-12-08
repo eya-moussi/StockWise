@@ -43,6 +43,7 @@ function getActionStyle(action: string) {
 export default function AuditLogsPage() {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   const [action, setAction] = useState("");
   const [entity, setEntity] = useState("");
@@ -53,6 +54,7 @@ export default function AuditLogsPage() {
 
   const loadLogs = useCallback(async () => {
     try {
+      setError(false);
       setLoading(true);
 
       const params: AuditLogParams = {};
@@ -69,8 +71,9 @@ export default function AuditLogsPage() {
 
       setLogs(response.data);
       setPage(1);
-    } catch (error) {
-      console.error("Failed to load audit logs:", error);
+    } catch (requestError) {
+      console.error("Failed to load audit logs:", requestError);
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -90,7 +93,7 @@ export default function AuditLogsPage() {
   }
 
   const fieldClass =
-    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-3 py-2.5 text-sm text-[#0f1535] outline-none transition placeholder:text-[#9298b4] focus:border-[#6d5ef0]";
+    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-3 py-2.5 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] focus-visible:outline-2 focus-visible:outline-[#6d5ef0]";
 
   const totalPages = Math.max(1, Math.ceil(logs.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -126,11 +129,12 @@ export default function AuditLogsPage() {
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
           <div>
-            <label className="mb-1.5 block text-sm text-[#343b60]">
+            <label htmlFor="audit-action" className="mb-1.5 block text-sm text-[#343b60]">
               Action
             </label>
 
             <select
+              id="audit-action"
               value={action}
               onChange={(e) => setAction(e.target.value)}
               className={fieldClass}
@@ -144,11 +148,12 @@ export default function AuditLogsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm text-[#343b60]">
+            <label htmlFor="audit-entity" className="mb-1.5 block text-sm text-[#343b60]">
               Entity
             </label>
 
             <input
+              id="audit-entity"
               type="text"
               placeholder="inventory-counts"
               value={entity}
@@ -158,11 +163,12 @@ export default function AuditLogsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm text-[#343b60]">
+            <label htmlFor="audit-user" className="mb-1.5 block text-sm text-[#343b60]">
               User ID
             </label>
 
             <input
+              id="audit-user"
               type="number"
               placeholder="1"
               value={userId}
@@ -172,11 +178,12 @@ export default function AuditLogsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm text-[#343b60]">
+            <label htmlFor="audit-from" className="mb-1.5 block text-sm text-[#343b60]">
               From
             </label>
 
             <input
+              id="audit-from"
               type="datetime-local"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
@@ -185,11 +192,12 @@ export default function AuditLogsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm text-[#343b60]">
+            <label htmlFor="audit-to" className="mb-1.5 block text-sm text-[#343b60]">
               To
             </label>
 
             <input
+              id="audit-to"
               type="datetime-local"
               value={to}
               onChange={(e) => setTo(e.target.value)}
@@ -218,6 +226,17 @@ export default function AuditLogsPage() {
       {loading ? (
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-6 text-sm text-[#6b7194] shadow-sm">
           Loading audit logs...
+        </div>
+      ) : error ? (
+        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
+          <p>Impossible de charger les journaux d&apos;audit.</p>
+          <button
+            type="button"
+            onClick={loadLogs}
+            className="mt-4 rounded-xl border border-red-200 bg-white px-4 py-2 font-medium text-red-700 transition-colors hover:bg-red-100"
+          >
+            Réessayer
+          </button>
         </div>
       ) : logs.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#d9dcef] bg-white p-12 text-center">

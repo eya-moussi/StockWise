@@ -269,7 +269,7 @@ export default function DashboardPage() {
             onClick={() => setRefreshKey((previous) => previous + 1)}
             className="mt-3 flex items-center gap-2 text-sm font-medium text-red-700 hover:underline"
           >
-            <RefreshCw size={15} />
+            <RefreshCw size={15} aria-hidden="true" />
             Réessayer
           </button>
         </section>
@@ -350,10 +350,12 @@ export default function DashboardPage() {
             onClick={() => setRefreshKey((previous) => previous + 1)}
             disabled={loading}
             title="Actualiser les données"
+            aria-label="Actualiser les données"
             className="rounded-xl p-2 text-[#6d5ef0] transition hover:bg-[#eeedfc] disabled:opacity-50"
           >
             <RefreshCw
               size={19}
+              aria-hidden="true"
               className={loading ? "animate-spin" : ""}
             />
           </button>

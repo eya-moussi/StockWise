@@ -117,7 +117,7 @@ export default function CreateProductPage() {
               onChange={(event) => setReference(event.target.value)}
               placeholder="Ex. PRD-001"
               maxLength={50}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]"
               required
             />
           </div>
@@ -136,7 +136,7 @@ export default function CreateProductPage() {
               onChange={(event) => setName(event.target.value)}
               placeholder="Ex. Clavier sans fil"
               maxLength={150}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]"
               required
             />
           </div>
@@ -156,7 +156,7 @@ export default function CreateProductPage() {
               step="1"
               value={minStock}
               onChange={(event) => setMinStock(event.target.value)}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]"
               required
             />
 
@@ -178,7 +178,7 @@ export default function CreateProductPage() {
               value={categoryId}
               onChange={(event) => setCategoryId(event.target.value)}
               disabled={isLoading || isError || categories.length === 0}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0] disabled:opacity-60"
               required
             >
               <option value="">

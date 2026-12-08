@@ -169,7 +169,7 @@ function LineItem({
   }
 
   const inputClass =
-    "w-full rounded-xl border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] disabled:cursor-not-allowed disabled:opacity-60";
+    "w-full rounded-xl border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] disabled:cursor-not-allowed disabled:opacity-60";
 
   const reference = productReference(line);
 

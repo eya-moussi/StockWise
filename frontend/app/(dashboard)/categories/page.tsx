@@ -206,7 +206,7 @@ export default function CategoriesPage() {
               aria-label="Fermer"
               className="rounded-lg p-2 text-[#6b7194] hover:bg-[#f3f4fb]"
             >
-              <X size={20} />
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
 
@@ -221,12 +221,12 @@ export default function CategoriesPage() {
             id="edit-category-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+            className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
             required
           />
 
           {formError && (
-            <p className="mt-3 text-sm text-red-600">
+            <p role="alert" className="mt-3 text-sm text-red-600">
               {formError}
             </p>
           )}
@@ -322,9 +322,10 @@ export default function CategoriesPage() {
                               type="button"
                               onClick={() => openEdit(category)}
                               title="Modifier"
+                              aria-label={`Modifier la catégorie ${category.name}`}
                               className="rounded-lg p-2 text-[#6d5ef0] transition hover:bg-[#f0efff]"
                             >
-                              <Pencil size={17} />
+                              <Pencil size={17} aria-hidden="true" />
                             </button>
                           </RoleGate>
 
@@ -334,9 +335,10 @@ export default function CategoriesPage() {
                               disabled={deletingId === category.id}
                               onClick={() => handleDelete(category)}
                               title="Supprimer"
+                              aria-label={`Supprimer la catégorie ${category.name}`}
                               className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 disabled:opacity-40"
                             >
-                              <Trash2 size={17} />
+                              <Trash2 size={17} aria-hidden="true" />
                             </button>
                           </RoleGate>
                         </div>

@@ -193,7 +193,7 @@ export default function CreateWarehousePage() {
               placeholder="Exemple : Entrepôt central"
               maxLength={100}
               required
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]"
             />
           </div>
 
@@ -213,7 +213,7 @@ export default function CreateWarehousePage() {
                 setType(event.target.value as WarehouseType)
               }
               required
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]"
             >
               {warehouseTypes.map((item) => (
                 <option key={item.value} value={item.value}>
@@ -242,7 +242,7 @@ export default function CreateWarehousePage() {
               placeholder="Décrivez brièvement cet entrepôt..."
               maxLength={500}
               rows={4}
-              className="w-full resize-y rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]"
+              className="w-full resize-y rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]"
             />
           </div>
 
@@ -282,24 +282,29 @@ export default function CreateWarehousePage() {
                     className="grid gap-3 rounded-xl border border-[#e9ebf5] bg-[#fafaff] p-3 sm:grid-cols-[1fr_1.4fr_1.6fr_auto]"
                   >
                     <input
+                      id={`warehouse-location-${index}-code`}
                       value={row.code}
                       onChange={(event) =>
                         updateLocationRow(index, { code: event.target.value })
                       }
                       placeholder="Code *"
+                      aria-label={`Code de l'emplacement ${index + 1}`}
                       maxLength={30}
-                      className="rounded-lg border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                      className="rounded-lg border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
                     />
                     <input
+                      id={`warehouse-location-${index}-name`}
                       value={row.name}
                       onChange={(event) =>
                         updateLocationRow(index, { name: event.target.value })
                       }
                       placeholder="Nom *"
+                      aria-label={`Nom de l'emplacement ${index + 1}`}
                       maxLength={100}
-                      className="rounded-lg border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                      className="rounded-lg border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
                     />
                     <input
+                      id={`warehouse-location-${index}-description`}
                       value={row.description}
                       onChange={(event) =>
                         updateLocationRow(index, {
@@ -307,16 +312,18 @@ export default function CreateWarehousePage() {
                         })
                       }
                       placeholder="Description (facultatif)"
+                      aria-label={`Description de l'emplacement ${index + 1}`}
                       maxLength={500}
-                      className="rounded-lg border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                      className="rounded-lg border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
                     />
                     <button
                       type="button"
                       onClick={() => removeLocationRow(index)}
                       title="Retirer cet emplacement"
+                      aria-label={`Retirer l'emplacement ${index + 1}`}
                       className="inline-flex items-center justify-center rounded-lg p-2 text-red-500 transition hover:bg-red-50"
                     >
-                      <Trash2 size={17} />
+                      <Trash2 size={17} aria-hidden="true" />
                     </button>
                   </div>
                 ))}
@@ -327,7 +334,10 @@ export default function CreateWarehousePage() {
 
         {/* Erreur */}
         {formError && (
-          <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div
+            role="alert"
+            className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          >
             {formError}
           </div>
         )}

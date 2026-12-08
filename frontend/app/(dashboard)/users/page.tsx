@@ -218,7 +218,7 @@ export default function UsersPage() {
   }
 
   const fieldClass =
-    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]";
+    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]";
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -361,7 +361,7 @@ export default function UsersPage() {
                 className="rounded-lg p-1.5 text-[#6b7194] transition hover:bg-[#f3f4fb]"
                 aria-label="Fermer"
               >
-                <X size={20} />
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
 
@@ -413,6 +413,7 @@ export default function UsersPage() {
                 <div className="relative">
                   <KeyRound
                     size={16}
+                    aria-hidden="true"
                     className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#9298b4]"
                   />
                   <input
