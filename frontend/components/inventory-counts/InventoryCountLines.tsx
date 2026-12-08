@@ -49,7 +49,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
 }
 
 function productLabel(line: InventoryCountLine): string {
-  return line.product?.name ?? "Unknown product";
+  return line.product?.name ?? "Produit inconnu";
 }
 
 function productReference(line: InventoryCountLine): string | null {
@@ -85,7 +85,7 @@ export default function InventoryCountLines({
     return (
       <div className="rounded-xl border border-dashed border-[#d9dcef] bg-[#fafaff] p-8 text-center">
         <p className="text-sm text-[#6b7194]">
-          No products were recorded for this inventory count.
+          Aucun produit n’a été enregistré pour cet inventaire.
         </p>
       </div>
     );
@@ -134,7 +134,7 @@ function LineItem({
     setSuccess("");
 
     if (qty === "" || !Number.isInteger(qty) || qty < 0) {
-      setError("Enter a whole number greater than or equal to 0.");
+      setError("Saisissez un nombre entier supérieur ou égal à 0.");
       return;
     }
 
@@ -142,7 +142,7 @@ function LineItem({
     const difference = qty - line.systemQty;
 
     if (difference !== 0 && !normalizedJustification) {
-      setError("A justification is required for a non-zero discrepancy.");
+      setError("Une justification est obligatoire en cas d'écart non nul.");
       return;
     }
 
@@ -153,14 +153,14 @@ function LineItem({
         countedQty: qty,
         justification: normalizedJustification,
       });
-      setSuccess("Counted quantity saved.");
+      setSuccess("Quantité comptée enregistrée.");
       await refresh();
     } catch (saveError) {
       console.error("UPDATE INVENTORY COUNT LINE ERROR:", saveError);
       setError(
         getErrorMessage(
           saveError,
-          "Unable to save this line. Please check the values and try again.",
+          "Impossible d'enregistrer cette ligne. Veuillez vérifier les valeurs et réessayer.",
         ),
       );
     } finally {
@@ -187,19 +187,19 @@ function LineItem({
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
           <p className="text-[#6b7194]">
-            Theoretical:{" "}
+            Théorique :{" "}
             <span className="font-medium text-[#343b60]">
               {line.systemQty}
             </span>
           </p>
           <p className="text-[#6b7194]">
-            Counted:{" "}
+            Compté :{" "}
             <span className="font-medium text-[#343b60]">
-              {line.countedQty ?? "Not counted"}
+              {line.countedQty ?? "Non compté"}
             </span>
           </p>
           <p className={`font-semibold ${differenceClass(line.discrepancy)}`}>
-            Difference: {formatDifference(line.discrepancy)}
+            Écart : {formatDifference(line.discrepancy)}
           </p>
         </div>
       </div>
@@ -226,8 +226,8 @@ function LineItem({
                 setError("");
                 setSuccess("");
               }}
-              placeholder="Counted quantity"
-              aria-label={`Counted quantity for ${productLabel(line)}`}
+              placeholder="Quantité comptée"
+              aria-label={`Quantité comptée pour ${productLabel(line)}`}
             />
 
             <input
@@ -239,8 +239,8 @@ function LineItem({
                 setError("");
                 setSuccess("");
               }}
-              placeholder="Justification (required for a discrepancy)"
-              aria-label={`Justification for ${productLabel(line)}`}
+              placeholder="Justification (obligatoire en cas d’écart)"
+              aria-label={`Justification pour ${productLabel(line)}`}
             />
 
             <button
@@ -251,7 +251,7 @@ function LineItem({
                 void save();
               }}
             >
-              {saving ? "Saving..." : "Save"}
+              {saving ? "Enregistrement…" : "Enregistrer la ligne"}
             </button>
           </div>
         </RoleGate>
@@ -278,13 +278,13 @@ function ReadOnlyValues({ line }: { line: InventoryCountLine }) {
   return (
     <div className="mt-3 grid gap-2 rounded-lg border border-[#e9ebf5] bg-white p-3 text-sm sm:grid-cols-2">
       <p className="text-[#6b7194]">
-        Counted quantity:{" "}
+        Quantité comptée :{" "}
         <span className="font-medium text-[#343b60]">
-          {line.countedQty ?? "Not counted"}
+          {line.countedQty ?? "Non compté"}
         </span>
       </p>
       <p className="text-[#6b7194]">
-        Justification:{" "}
+        Justification :{" "}
         <span className="font-medium text-[#343b60]">
           {line.justification || "—"}
         </span>

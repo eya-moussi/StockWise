@@ -16,7 +16,7 @@ import { alertsService } from "@/services/alerts";
 
 const pageInfo: Record<string, { title: string; description: string }> = {
   "/dashboard": {
-    title: "Dashboard",
+    title: "Tableau de bord",
     description: "Vue d'ensemble de votre activité",
   },
   "/products": {
@@ -159,7 +159,7 @@ export default function Header() {
             className="flex items-center gap-2 rounded-xl border border-[#e9ebf5] px-3 py-2 text-sm font-medium text-[#6b7194] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
           >
             <LogOut size={17} aria-hidden="true" />
-            <span className="hidden sm:inline">Logout</span>
+            <span className="hidden sm:inline">Se déconnecter</span>
           </button>
 
         </div>

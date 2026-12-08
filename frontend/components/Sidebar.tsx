@@ -33,7 +33,7 @@ const navigation: {
   roles: UserRole[];
 }[] = [
   {
-    label: "Dashboard",
+    label: "Tableau de bord",
     href: "/dashboard",
     icon: LayoutDashboard,
     roles: ["ADMIN", "STOCK_MANAGER", "VIEWER"],
@@ -124,9 +124,6 @@ export default function Sidebar() {
           <h1 className="text-xl font-bold text-[#0f1535]">
             StockWise
           </h1>
-          <p className="text-xs text-[#6b7194]">
-            Smart Inventory
-          </p>
         </div>
       </div>
 

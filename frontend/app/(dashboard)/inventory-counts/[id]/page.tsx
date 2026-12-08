@@ -63,7 +63,7 @@ function formatDate(value: string | null): string {
     return "—";
   }
 
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString("fr-FR", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -108,7 +108,7 @@ export default function InventoryCountDetailsPage() {
     async (showSkeleton = false) => {
       if (!hasValidId) {
         setLoading(false);
-        setLoadError("This inventory count reference is invalid.");
+        setLoadError("Cette référence d’inventaire est invalide.");
         return;
       }
 
@@ -121,9 +121,9 @@ export default function InventoryCountDetailsPage() {
         setCount(data as InventoryCount);
         setLoadError("");
       } catch (error) {
-        console.error("Failed to load inventory count:", error);
+        console.error("Échec du chargement de l’inventaire :", error);
         setLoadError(
-          "Unable to load this inventory count. Please try again.",
+          "Impossible de charger cet inventaire. Veuillez réessayer.",
         );
 
         if (showSkeleton) {
@@ -157,14 +157,14 @@ export default function InventoryCountDetailsPage() {
       setConfirming(false);
       await load(false);
       setActionSuccess(
-        "Inventory count validated. Stock corrections have been applied.",
+        "Inventaire validé. Les corrections de stock ont été appliquées.",
       );
     } catch (error) {
       console.error("VALIDATE INVENTORY COUNT ERROR:", error);
       setActionError(
         getErrorMessage(
           error,
-          "Unable to validate this inventory count. Please try again.",
+          "Impossible de valider cet inventaire. Veuillez réessayer.",
         ),
       );
     } finally {
@@ -195,11 +195,11 @@ export default function InventoryCountDetailsPage() {
             <AlertCircle size={20} className="mt-0.5 shrink-0" />
             <div>
               <p className="font-semibold">
-                {loadError || "Inventory count unavailable."}
+                {loadError || "Inventaire indisponible."}
               </p>
               <p className="mt-1">
-                The count could not be displayed. Check your access and
-                connection.
+                L’inventaire n’a pas pu être affiché. Vérifiez vos accès et
+                votre connexion.
               </p>
 
               <div className="mt-4 flex flex-wrap gap-2">
@@ -212,7 +212,7 @@ export default function InventoryCountDetailsPage() {
                     }}
                   >
                     <RefreshCw size={14} aria-hidden="true" />
-                    Retry
+                    Réessayer
                   </button>
                 )}
 
@@ -220,7 +220,7 @@ export default function InventoryCountDetailsPage() {
                   href="/inventory-counts"
                   className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
                 >
-                  Back to inventory counts
+                  Retour aux inventaires
                 </Link>
               </div>
             </div>
@@ -241,7 +241,7 @@ export default function InventoryCountDetailsPage() {
     (total, line) => total + line.discrepancy,
     0,
   );
-  const warehouseName = count.warehouse?.name ?? "Unknown warehouse";
+  const warehouseName = count.warehouse?.name ?? "Entrepôt inconnu";
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -249,24 +249,24 @@ export default function InventoryCountDetailsPage() {
         href="/inventory-counts"
         className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#6b7194] transition hover:text-[#6d5ef0]"
       >
-        ← Back to inventory counts
+        ← Retour aux inventaires
       </Link>
 
       <div className="mb-8">
         <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
           <ClipboardList size={17} />
-          Inventory review
+          Revue de l’inventaire
         </div>
 
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
-              Inventory count
+              Inventaire
             </h1>
 
             <p className="mt-2 text-sm text-[#6b7194]">
-              Review the counted quantities, discrepancies and justifications
-              for {warehouseName}.
+              Vérifiez les quantités comptées, les écarts et les justifications
+              pour {warehouseName}.
             </p>
           </div>
 
@@ -278,7 +278,7 @@ export default function InventoryCountDetailsPage() {
             }`}
           >
             {isValidated ? <ShieldCheck size={14} /> : null}
-            {isValidated ? "VALIDATED" : "DRAFT"}
+            {isValidated ? "Validé" : "Brouillon"}
           </span>
         </div>
       </div>
@@ -286,7 +286,7 @@ export default function InventoryCountDetailsPage() {
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#9298b4]">
-            Warehouse
+            Entrepôt
           </p>
           <p className="mt-2 text-base font-semibold text-[#0f1535]">
             {warehouseName}
@@ -295,7 +295,7 @@ export default function InventoryCountDetailsPage() {
 
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#9298b4]">
-            Products counted
+            Produits comptés
           </p>
           <p className="mt-2 text-base font-semibold text-[#0f1535]">
             {count.lines.length}
@@ -304,7 +304,7 @@ export default function InventoryCountDetailsPage() {
 
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#9298b4]">
-            Discrepancies
+            Écarts
           </p>
           <p
             className={`mt-2 text-base font-semibold ${
@@ -319,7 +319,7 @@ export default function InventoryCountDetailsPage() {
 
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#9298b4]">
-            Net difference
+            Écart net
           </p>
           <p
             className={`mt-2 text-base font-semibold ${differenceClass(
@@ -334,7 +334,7 @@ export default function InventoryCountDetailsPage() {
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#9298b4]">
-            Created
+            Créé le
           </p>
           <p className="mt-2 text-base font-semibold text-[#0f1535]">
             {formatDate(count.createdAt)}
@@ -343,10 +343,10 @@ export default function InventoryCountDetailsPage() {
 
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#9298b4]">
-            Validated
+            Validé le
           </p>
           <p className="mt-2 text-base font-semibold text-[#0f1535]">
-            {isValidated ? formatDate(count.validatedAt) : "Not validated yet"}
+            {isValidated ? formatDate(count.validatedAt) : "Pas encore validé"}
           </p>
         </div>
       </div>
@@ -355,8 +355,8 @@ export default function InventoryCountDetailsPage() {
         <div className="mb-6 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-700">
           <ShieldCheck size={18} className="mt-0.5 shrink-0" />
           <p>
-            This inventory count is validated and read-only for every role.
-            Stock corrections have already been applied.
+            Cet inventaire est validé et en lecture seule pour tous les rôles.
+            Les corrections de stock ont déjà été appliquées.
           </p>
         </div>
       )}
@@ -365,9 +365,10 @@ export default function InventoryCountDetailsPage() {
         <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-700">
           <AlertCircle size={18} className="mt-0.5 shrink-0" />
           <p>
-            {missingJustifications.length} discrepanc
-            {missingJustifications.length === 1 ? "y still needs" : "ies still need"}{" "}
-            a meaningful justification before the count can be validated.
+            {missingJustifications.length === 1
+              ? "1 écart nécessite encore"
+              : `${missingJustifications.length} écarts nécessitent encore`}{" "}
+            une justification claire avant de pouvoir valider l’inventaire.
           </p>
         </div>
       )}
@@ -392,13 +393,14 @@ export default function InventoryCountDetailsPage() {
           {confirming ? (
             <div>
               <h2 className="text-sm font-semibold text-[#0f1535]">
-                Confirm validation
+                Confirmer la validation
               </h2>
               <p className="mt-1 text-sm text-[#6b7194]">
-                This will validate the count and apply{" "}
-                {discrepancyLines.length} stock correction
-                {discrepancyLines.length === 1 ? "" : "s"} to {warehouseName}.
-                This action cannot be undone.
+                Cela validera l’inventaire et appliquera{" "}
+                {discrepancyLines.length === 1
+                  ? "1 correction de stock"
+                  : `${discrepancyLines.length} corrections de stock`} à {warehouseName}.
+                Cette action est irréversible.
               </p>
 
               <div className="mt-4 flex flex-wrap gap-3">
@@ -410,7 +412,7 @@ export default function InventoryCountDetailsPage() {
                     void confirmValidation();
                   }}
                 >
-                  {validating ? "Validating..." : "Confirm and validate"}
+                  {validating ? "Validation..." : "Confirmer et valider"}
                 </button>
 
                 <button
@@ -419,7 +421,7 @@ export default function InventoryCountDetailsPage() {
                   className="rounded-xl border border-[#e9ebf5] px-5 py-2.5 text-sm font-medium text-[#343b60] transition hover:bg-[#f3f4fb] disabled:cursor-not-allowed disabled:opacity-50"
                   onClick={() => setConfirming(false)}
                 >
-                  Cancel
+                  Annuler
                 </button>
               </div>
             </div>
@@ -427,11 +429,11 @@ export default function InventoryCountDetailsPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-[#0f1535]">
-                  Ready to validate?
+                  Prêt à valider ?
                 </h2>
                 <p className="mt-1 text-sm text-[#6b7194]">
-                  Review every line and its justification before applying the
-                  stock corrections.
+                  Vérifiez chaque ligne et sa justification avant d’appliquer les
+                  corrections de stock.
                 </p>
               </div>
 
@@ -447,7 +449,7 @@ export default function InventoryCountDetailsPage() {
                   setConfirming(true);
                 }}
               >
-                Validate count
+                Valider l’inventaire
               </button>
             </div>
           )}
@@ -458,10 +460,10 @@ export default function InventoryCountDetailsPage() {
       <div className="mb-6 overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
         <div className="border-b border-[#e9ebf5] px-6 py-5">
           <h2 className="text-lg font-semibold text-[#0f1535]">
-            Count lines
+            Lignes d’inventaire
           </h2>
           <p className="mt-1 text-sm text-[#6b7194]">
-            Products and quantities recorded during the inventory count.
+            Produits et quantités enregistrés lors de l’inventaire.
           </p>
         </div>
 
@@ -477,10 +479,10 @@ export default function InventoryCountDetailsPage() {
       <div className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
         <div className="border-b border-[#e9ebf5] px-6 py-5">
           <h2 className="text-lg font-semibold text-[#0f1535]">
-            Discrepancy report
+            Rapport des écarts
           </h2>
           <p className="mt-1 text-sm text-[#6b7194]">
-            Differences between theoretical and counted stock.
+            Différences entre le stock théorique et le stock compté.
           </p>
         </div>
 

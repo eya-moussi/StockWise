@@ -22,7 +22,7 @@ export default function EditCategoryPage() {
         setName(response.data.name);
       } catch (err) {
         console.error("Failed to load category:", err);
-        setError("Failed to load category.");
+        setError("Impossible de charger la catégorie.");
       } finally {
         setLoading(false);
       }
@@ -35,7 +35,7 @@ export default function EditCategoryPage() {
     e.preventDefault();
 
     if (!name.trim()) {
-      setError("Category name is required.");
+      setError("Le nom de la catégorie est obligatoire.");
       return;
     }
 
@@ -48,7 +48,7 @@ export default function EditCategoryPage() {
       router.push("/categories");
     } catch (err) {
       console.error("Update category error:", err);
-      setError("Failed to update category.");
+      setError("Impossible de modifier la catégorie.");
     } finally {
       setSaving(false);
     }
@@ -59,7 +59,7 @@ export default function EditCategoryPage() {
       <div className="mx-auto max-w-lg">
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-8 shadow-sm">
           <div className="h-6 w-40 animate-pulse rounded bg-[#eef0f7]" />
-          <p className="mt-4 text-sm text-[#9298b4]">Loading category...</p>
+          <p className="mt-4 text-sm text-[#9298b4]">Chargement de la catégorie…</p>
         </div>
       </div>
     );
@@ -74,7 +74,7 @@ export default function EditCategoryPage() {
         </div>
 
         <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
-          Edit Category
+          Modifier la catégorie
         </h1>
       </div>
 
@@ -87,7 +87,7 @@ export default function EditCategoryPage() {
             htmlFor="category-name"
             className="mb-2 block text-sm font-medium text-[#343b60]"
           >
-            Category Name
+            Nom de la catégorie
           </label>
 
           <input
@@ -97,7 +97,7 @@ export default function EditCategoryPage() {
             onChange={(e) => setName(e.target.value)}
             maxLength={100}
             className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
-            placeholder="Category name"
+            placeholder="Nom de la catégorie"
           />
         </div>
 
@@ -109,7 +109,7 @@ export default function EditCategoryPage() {
             disabled={saving}
             className="rounded-xl bg-[#6d5ef0] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5b4ce0] disabled:opacity-50"
           >
-            {saving ? "Saving..." : "Save Changes"}
+            {saving ? "Enregistrement…" : "Enregistrer les modifications"}
           </button>
 
           <button
@@ -117,7 +117,7 @@ export default function EditCategoryPage() {
             onClick={() => router.push("/categories")}
             className="rounded-xl border border-[#e9ebf5] px-5 py-2.5 text-sm font-medium text-[#343b60] transition hover:bg-[#f3f4fb]"
           >
-            Cancel
+            Annuler
           </button>
         </div>
       </form>

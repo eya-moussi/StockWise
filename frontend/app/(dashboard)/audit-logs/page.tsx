@@ -107,23 +107,23 @@ export default function AuditLogsPage() {
       <div className="mb-8">
         <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
           <ScrollText size={17} />
-          System activity
+          Activité du système
         </div>
 
         <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
-          Audit Logs
+          Journaux d’audit
         </h1>
 
         <p className="mt-2 text-sm text-[#6b7194]">
-          Review system actions and user activity.
+          Consultez les actions du système et l’activité des utilisateurs.
         </p>
       </div>
 
       <div className="mb-6 rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-semibold text-[#0f1535]">Filters</h2>
+          <h2 className="font-semibold text-[#0f1535]">Filtres</h2>
           <span className="text-sm text-[#9298b4]">
-            {logs.length} result{logs.length === 1 ? "" : "s"}
+            {logs.length} résultat{logs.length === 1 ? "" : "s"}
           </span>
         </div>
 
@@ -139,7 +139,7 @@ export default function AuditLogsPage() {
               onChange={(e) => setAction(e.target.value)}
               className={fieldClass}
             >
-              <option value="">All actions</option>
+              <option value="">Toutes les actions</option>
               <option value="GET">GET</option>
               <option value="POST">POST</option>
               <option value="PATCH">PATCH</option>
@@ -149,7 +149,7 @@ export default function AuditLogsPage() {
 
           <div>
             <label htmlFor="audit-entity" className="mb-1.5 block text-sm text-[#343b60]">
-              Entity
+              Entité
             </label>
 
             <input
@@ -164,7 +164,7 @@ export default function AuditLogsPage() {
 
           <div>
             <label htmlFor="audit-user" className="mb-1.5 block text-sm text-[#343b60]">
-              User ID
+              ID utilisateur
             </label>
 
             <input
@@ -179,7 +179,7 @@ export default function AuditLogsPage() {
 
           <div>
             <label htmlFor="audit-from" className="mb-1.5 block text-sm text-[#343b60]">
-              From
+              Du
             </label>
 
             <input
@@ -193,7 +193,7 @@ export default function AuditLogsPage() {
 
           <div>
             <label htmlFor="audit-to" className="mb-1.5 block text-sm text-[#343b60]">
-              To
+              Au
             </label>
 
             <input
@@ -211,21 +211,21 @@ export default function AuditLogsPage() {
             onClick={loadLogs}
             className="rounded-xl bg-[#6d5ef0] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
           >
-            Apply Filters
+            Appliquer les filtres
           </button>
 
           <button
             onClick={clearFilters}
             className="rounded-xl border border-[#e9ebf5] px-4 py-2.5 text-sm font-medium text-[#343b60] transition hover:bg-[#f3f4fb]"
           >
-            Clear
+            Réinitialiser
           </button>
         </div>
       </div>
 
       {loading ? (
         <div className="rounded-2xl border border-[#e9ebf5] bg-white p-6 text-sm text-[#6b7194] shadow-sm">
-          Loading audit logs...
+          Chargement des journaux d’audit…
         </div>
       ) : error ? (
         <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
@@ -241,9 +241,9 @@ export default function AuditLogsPage() {
       ) : logs.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#d9dcef] bg-white p-12 text-center">
           <ScrollText size={32} className="mx-auto mb-3 text-[#9298b4]" />
-          <p className="text-sm text-[#6b7194]">No audit logs found.</p>
+          <p className="text-sm text-[#6b7194]">Aucun journal d’audit trouvé.</p>
           <p className="mt-2 text-sm text-[#9298b4]">
-            Try changing or clearing the filters.
+            Essayez de modifier ou de réinitialiser les filtres.
           </p>
         </div>
       ) : (
@@ -253,9 +253,9 @@ export default function AuditLogsPage() {
               <thead className="bg-[#f8f8fd]">
                 <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
                   <th className="px-6 py-4">Action</th>
-                  <th className="px-6 py-4">Entity</th>
-                  <th className="px-6 py-4">Entity ID</th>
-                  <th className="px-6 py-4">User</th>
+                  <th className="px-6 py-4">Entité</th>
+                  <th className="px-6 py-4">ID entité</th>
+                  <th className="px-6 py-4">Utilisateur</th>
                   <th className="px-6 py-4">Date</th>
                 </tr>
               </thead>
@@ -289,7 +289,7 @@ export default function AuditLogsPage() {
                     </td>
 
                     <td className="px-6 py-4 text-sm text-[#6b7194]">
-                      {new Date(log.createdAt).toLocaleString()}
+                      {new Date(log.createdAt).toLocaleString("fr-FR")}
                     </td>
                   </tr>
                 ))}

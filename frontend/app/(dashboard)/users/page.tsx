@@ -270,7 +270,7 @@ export default function UsersPage() {
             <thead>
               <tr className="border-b border-[#e9ebf5] text-[#6b7194]">
                 <th className="pb-3 font-medium">Nom complet</th>
-                <th className="pb-3 font-medium">Email</th>
+                <th className="pb-3 font-medium">E-mail</th>
                 <th className="pb-3 font-medium">Rôle</th>
                 <th className="pb-3 font-medium">Inscrit le</th>
                 <th className="pb-3 text-right font-medium">Actions</th>
