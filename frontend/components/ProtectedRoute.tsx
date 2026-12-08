@@ -16,7 +16,9 @@ function getAllowedRoles(pathname: string): readonly UserRole[] | null {
 
   if (
     pathname === "/audit-logs" ||
-    pathname.startsWith("/audit-logs/")
+    pathname.startsWith("/audit-logs/") ||
+    pathname === "/users" ||
+    pathname.startsWith("/users/")
   ) {
     return adminOnly; 
   }
@@ -30,6 +32,7 @@ function getAllowedRoles(pathname: string): readonly UserRole[] | null {
     "/stock-movements/create",
     "/stock-movements/transfer",
     "/stock-movements/return",
+    "/stock-movements/correction",
   ];
 
   if (
