@@ -13,15 +13,7 @@ import {
 } from "lucide-react";
 
 import { stockMovementsService } from "@/services/stock-movements";
-
-const movementLabels: Record<string, string> = {
-  IN: "Entrée",
-  OUT: "Sortie",
-  TRANSFER: "Transfert",
-  RETURN_CLIENT: "Retour client",
-  RETURN_SUPPLIER: "Retour fournisseur",
-  CORRECTION: "Correction",
-};
+import { getMovementLabel } from "@/lib/movement-labels";
 
 function getMovementStyle(type: string) {
   switch (type) {
@@ -114,7 +106,7 @@ export default function StockMovementDetailsPage() {
                 className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold ${getMovementStyle(movement.type)}`}
               >
                 {getMovementIcon(movement.type)}
-                {movementLabels[movement.type] ?? movement.type}
+                {getMovementLabel(movement.type)}
               </span>
             </div>
 

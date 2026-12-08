@@ -25,6 +25,8 @@ import {
   type ReviewStatus,
 } from "@/services/alerts";
 import Pagination from "@/components/Pagination";
+import { productsService } from "@/services/products";
+import { getMovementLabel } from "@/lib/movement-labels";
 
 const PAGE_SIZE = 10;
 
@@ -50,7 +52,11 @@ function formatDate(value: string | null) {
     return "—";
   }
 
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleString("fr-FR");
+}
+
+function formatScore(value: number) {
+  return value.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 }
 
 export default function AlertsPage() {
@@ -89,6 +95,12 @@ export default function AlertsPage() {
     queryKey: ["alerts", filters],
     queryFn: () => alertsService.getAll(filters),
   });
+
+  const { data: productsData } = useQuery({
+    queryKey: ["products"],
+    queryFn: () => productsService.getAll({ limit: 100 }),
+  });
+  const products = productsData?.data ?? [];
 
   const totalPages = Math.max(1, Math.ceil(alerts.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -176,20 +188,24 @@ export default function AlertsPage() {
               htmlFor="alert-filter-product-id"
               className="mb-1.5 block text-sm text-[#343b60]"
             >
-              ID produit
+              Produit
             </label>
-            <input
+            <select
               id="alert-filter-product-id"
-              type="number"
-              min={1}
-              placeholder="Ex. 4"
               value={productId}
               onChange={(event) => {
                 setProductId(event.target.value);
                 setPage(1);
               }}
               className={fieldClass}
-            />
+            >
+              <option value="">Tous les produits</option>
+              {products.map((product) => (
+                <option key={product.id} value={product.id}>
+                  {product.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
@@ -291,7 +307,7 @@ export default function AlertsPage() {
 
                   <h2 className="text-lg font-semibold text-[#0f1535]">
                     {alert.movement.product.name} —{" "}
-                    {alert.movement.type} de {alert.movement.quantity}
+                    {getMovementLabel(alert.movement.type)} de {alert.movement.quantity}
                   </h2>
 
                   <p className="mt-1 text-sm text-[#6b7194]">
@@ -301,11 +317,8 @@ export default function AlertsPage() {
                 </div>
 
                 <div className="rounded-xl bg-[#f7f8fd] px-4 py-3 text-right">
-                  <p className="text-xs uppercase tracking-wide text-[#9298b4]">
-                    Score / seuil
-                  </p>
                   <p className="text-lg font-bold text-[#0f1535]">
-                    {alert.score.toFixed(4)} / {alert.threshold.toFixed(4)}
+                    Score {formatScore(alert.score)} (seuil {formatScore(alert.threshold)})
                   </p>
                 </div>
               </div>
@@ -359,7 +372,7 @@ export default function AlertsPage() {
                           className="flex flex-wrap items-center justify-between gap-2 text-sm text-[#6b7194]"
                         >
                           <span className="font-medium text-[#343b60]">
-                            {movement.type} · {movement.quantity}
+                            {getMovementLabel(movement.type)} · {movement.quantity}
                           </span>
                           <span>
                             {movement.warehouse.name} ·{" "}

@@ -18,6 +18,7 @@ import {
   getDashboardMovements,
   getDashboardStockLevels,
 } from "@/lib/api";
+import { getMovementLabel } from "@/lib/movement-labels";
 
 interface ProductResponse {
   data: unknown[];
@@ -69,21 +70,6 @@ function formatDate(date: string): string {
     dateStyle: "short",
     timeStyle: "short",
   });
-}
-
-function getMovementLabel(type: string): string {
-  switch (type) {
-    case "IN":
-      return "Entrée";
-    case "OUT":
-      return "Sortie";
-    case "TRANSFER":
-      return "Transfert";
-    case "CORRECTION":
-      return "Correction";
-    default:
-      return type;
-  }
 }
 
 export default function DashboardPage() {

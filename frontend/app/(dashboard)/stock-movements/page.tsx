@@ -21,17 +21,9 @@ import {
 import { stockMovementsService, StockMovement } from "@/services/stock-movements";
 import { productsService } from "@/services/products";
 import { warehousesService } from "@/services/warehouses";
+import { getMovementLabel } from "@/lib/movement-labels";
 
 const PAGE_SIZE = 10;
-
-const movementLabels: Record<string, string> = {
-  IN: "Entrée",
-  OUT: "Sortie",
-  TRANSFER: "Transfert",
-  RETURN_CLIENT: "Retour client",
-  RETURN_SUPPLIER: "Retour fournisseur",
-  CORRECTION: "Correction",
-};
 
 function getMovementStyle(type: string) {
   switch (type) {
@@ -314,7 +306,7 @@ export default function StockMovementsPage() {
                     <td className="px-5 py-4">
                       <span className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold ${getMovementStyle(movement.type)}`}>
                         {getMovementIcon(movement.type)}
-                        {movementLabels[movement.type] ?? movement.type}
+                        {getMovementLabel(movement.type)}
                       </span>
                     </td>
 
