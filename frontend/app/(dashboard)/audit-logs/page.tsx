@@ -37,7 +37,7 @@ function getActionStyle(action: string) {
     case "DELETE":
       return "bg-red-50 text-red-600";
     default:
-      return "bg-[#f0f1f8] text-[#6b7194]";
+      return "bg-[#f0f1f8] text-[#5f6b76]";
   }
 }
 
@@ -94,7 +94,7 @@ export default function AuditLogsPage() {
   }
 
   const fieldClass =
-    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-3 py-2.5 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] focus-visible:outline-2 focus-visible:outline-[#6d5ef0]";
+    "w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-3 py-2.5 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] transition placeholder:text-[#9298b4] focus:border-[#1f5f5b] focus-visible:outline-2 focus-visible:outline-[#1f5f5b]";
 
   const totalPages = Math.max(1, Math.ceil(logs.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -106,18 +106,18 @@ export default function AuditLogsPage() {
   return (
     <div className="mx-auto max-w-7xl">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+        <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
           Journaux d’audit
         </h1>
 
-        <p className="mt-2 text-sm text-[#6b7194]">
+        <p className="mt-2 text-sm text-[#5f6b76]">
           Consultez les actions du système et l’activité des utilisateurs.
         </p>
       </div>
 
-      <div className="mb-6 rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
+      <div className="mb-6 rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-semibold text-[#0f1535]">Filtres</h2>
+          <h2 className="font-semibold text-[#17212b]">Filtres</h2>
           <span className="text-sm text-[#9298b4]">
             {logs.length} résultat{logs.length === 1 ? "" : "s"}
           </span>
@@ -125,7 +125,7 @@ export default function AuditLogsPage() {
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
           <div>
-            <label htmlFor="audit-action" className="mb-1.5 block text-sm text-[#343b60]">
+            <label htmlFor="audit-action" className="mb-1.5 block text-sm text-[#2f3b46]">
               Action
             </label>
 
@@ -144,7 +144,7 @@ export default function AuditLogsPage() {
           </div>
 
           <div>
-            <label htmlFor="audit-entity" className="mb-1.5 block text-sm text-[#343b60]">
+            <label htmlFor="audit-entity" className="mb-1.5 block text-sm text-[#2f3b46]">
               Entité
             </label>
 
@@ -159,7 +159,7 @@ export default function AuditLogsPage() {
           </div>
 
           <div>
-            <label htmlFor="audit-user" className="mb-1.5 block text-sm text-[#343b60]">
+            <label htmlFor="audit-user" className="mb-1.5 block text-sm text-[#2f3b46]">
               ID utilisateur
             </label>
 
@@ -174,7 +174,7 @@ export default function AuditLogsPage() {
           </div>
 
           <div>
-            <label htmlFor="audit-from" className="mb-1.5 block text-sm text-[#343b60]">
+            <label htmlFor="audit-from" className="mb-1.5 block text-sm text-[#2f3b46]">
               Du
             </label>
 
@@ -188,7 +188,7 @@ export default function AuditLogsPage() {
           </div>
 
           <div>
-            <label htmlFor="audit-to" className="mb-1.5 block text-sm text-[#343b60]">
+            <label htmlFor="audit-to" className="mb-1.5 block text-sm text-[#2f3b46]">
               Au
             </label>
 
@@ -205,14 +205,14 @@ export default function AuditLogsPage() {
         <div className="mt-5 flex flex-wrap gap-3">
           <button
             onClick={loadLogs}
-            className="rounded-xl bg-[#6d5ef0] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
+            className="rounded-xl bg-[#1f5f5b] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
           >
             Appliquer les filtres
           </button>
 
           <button
             onClick={clearFilters}
-            className="rounded-xl border border-[#e9ebf5] px-4 py-2.5 text-sm font-medium text-[#343b60] transition hover:bg-[#f3f4fb]"
+            className="rounded-xl border border-[#e6e8eb] px-4 py-2.5 text-sm font-medium text-[#2f3b46] transition hover:bg-[#f6f7f8]"
           >
             Réinitialiser
           </button>
@@ -237,17 +237,17 @@ export default function AuditLogsPage() {
       ) : logs.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#d9dcef] bg-white p-12 text-center">
           <ScrollText size={32} className="mx-auto mb-3 text-[#9298b4]" />
-          <p className="text-sm text-[#6b7194]">Aucun journal d’audit trouvé.</p>
+          <p className="text-sm text-[#5f6b76]">Aucun journal d’audit trouvé.</p>
           <p className="mt-2 text-sm text-[#9298b4]">
             Essayez de modifier ou de réinitialiser les filtres.
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-[#e6e8eb] bg-white shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[850px]">
               <thead className="bg-[#f8f8fd]">
-                <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
+                <tr className="border-b border-[#e6e8eb] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
                   <th className="px-6 py-4">Action</th>
                   <th className="px-6 py-4">Entité</th>
                   <th className="px-6 py-4">ID entité</th>
@@ -272,19 +272,19 @@ export default function AuditLogsPage() {
                       </span>
                     </td>
 
-                    <td className="px-6 py-4 text-sm font-semibold text-[#0f1535]">
+                    <td className="px-6 py-4 text-sm font-semibold text-[#17212b]">
                       {log.entity}
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-[#6b7194]">
+                    <td className="px-6 py-4 text-sm text-[#5f6b76]">
                       {log.entityId ?? "—"}
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-[#6b7194]">
+                    <td className="px-6 py-4 text-sm text-[#5f6b76]">
                       {log.userEmail ?? "—"}
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-[#6b7194]">
+                    <td className="px-6 py-4 text-sm text-[#5f6b76]">
                       {new Date(log.createdAt).toLocaleString("fr-FR")}
                     </td>
                   </tr>

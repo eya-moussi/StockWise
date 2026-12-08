@@ -52,11 +52,11 @@ function InfoCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm">
       <p className="text-xs font-semibold uppercase tracking-wider text-[#9298b4]">
         {label}
       </p>
-      <div className="mt-2 text-base font-semibold text-[#0f1535]">
+      <div className="mt-2 text-base font-semibold text-[#17212b]">
         {children}
       </div>
     </div>
@@ -77,14 +77,14 @@ export default function StockMovementDetailsPage() {
     <div className="mx-auto max-w-4xl">
       <Link
         href="/stock-movements"
-        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#6b7194] transition hover:text-[#6d5ef0]"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#5f6b76] transition hover:text-[#1f5f5b]"
       >
         <ArrowLeft size={17} />
         Retour à l&apos;historique
       </Link>
 
       {isLoading ? (
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-8 shadow-sm">
+        <div className="rounded-2xl border border-[#e6e8eb] bg-white p-8 shadow-sm">
           <div className="h-6 w-52 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
           <div className="mt-4 h-4 w-72 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
         </div>
@@ -96,10 +96,10 @@ export default function StockMovementDetailsPage() {
         <>
           <div className="mb-8">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-mono text-2xl font-bold tracking-tight text-[#0f1535] sm:text-3xl">
+              <h1 className="font-mono text-2xl font-bold tracking-tight text-[#17212b] sm:text-3xl">
                 {movement.reference}
               </h1>
-              <span className="rounded-full bg-[#f3f4fb] px-3 py-1 text-xs font-semibold text-[#6b7194]">
+              <span className="rounded-full bg-[#f6f7f8] px-3 py-1 text-xs font-semibold text-[#5f6b76]">
                 #{movement.id}
               </span>
               <span
@@ -110,7 +110,7 @@ export default function StockMovementDetailsPage() {
               </span>
             </div>
 
-            <p className="mt-2 text-sm text-[#6b7194]">
+            <p className="mt-2 text-sm text-[#5f6b76]">
               Détail complet du mouvement de stock.
             </p>
           </div>
@@ -182,7 +182,7 @@ export default function StockMovementDetailsPage() {
             {movement.reason ? (
               <div className="sm:col-span-2">
                 <InfoCard label="Motif">
-                  <span className="font-normal text-[#343b60]">
+                  <span className="font-normal text-[#2f3b46]">
                     {movement.reason}
                   </span>
                 </InfoCard>
@@ -194,7 +194,7 @@ export default function StockMovementDetailsPage() {
                 <InfoCard label="Mouvement lié">
                   <Link
                     href={`/stock-movements/${movement.relatedMovementId}`}
-                    className="text-[#6d5ef0] hover:underline"
+                    className="text-[#1f5f5b] hover:underline"
                   >
                     Voir le mouvement #{movement.relatedMovementId}
                   </Link>

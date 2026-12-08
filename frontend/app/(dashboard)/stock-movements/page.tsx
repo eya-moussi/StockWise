@@ -37,7 +37,7 @@ function getMovementStyle(type: string) {
     case "RETURN_SUPPLIER":
       return "bg-orange-50 text-orange-700";
     default:
-      return "bg-purple-50 text-purple-700";
+      return "bg-[#edf5f4] text-[#1f5f5b]";
   }
 }
 
@@ -139,11 +139,11 @@ export default function StockMovementsPage() {
 {/* En-tête */}
 <div className="mb-8 flex flex-col gap-5">
   <div>
-    <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+    <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
       Mouvements de stock
     </h1>
 
-    <p className="mt-2 text-sm text-[#6b7194]">
+    <p className="mt-2 text-sm text-[#5f6b76]">
       Consultez l&apos;historique des entrées, sorties, transferts et retours.
     </p>
   </div>
@@ -152,7 +152,7 @@ export default function StockMovementsPage() {
     <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
 <Link
       href="/stock-movements/create"
-      className="inline-flex items-center gap-2 rounded-xl bg-[#6d5ef0] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
+      className="inline-flex items-center gap-2 rounded-xl bg-[#1f5f5b] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
     >
       <Plus size={18} />
       Nouveau mouvement
@@ -182,7 +182,7 @@ export default function StockMovementsPage() {
     <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
 <Link
       href="/stock-movements/correction"
-      className="inline-flex items-center gap-2 rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-sm font-semibold text-purple-700 transition hover:bg-purple-100"
+      className="inline-flex items-center gap-2 rounded-xl border border-[#cfe0de] bg-[#edf5f4] px-4 py-3 text-sm font-semibold text-[#1f5f5b] transition hover:bg-[#e6efee]"
     >
       <SlidersHorizontal size={18} />
       Correction
@@ -194,7 +194,7 @@ export default function StockMovementsPage() {
 
       {/* Filtres */}
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
-        <div className="flex items-center gap-3 rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-[#6d5ef0]">
+        <div className="flex items-center gap-3 rounded-xl border border-[#e6e8eb] bg-white px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-[#1f5f5b]">
           <Search size={18} className="shrink-0 text-[#9298b4]" />
           <input
             aria-label="Rechercher un mouvement"
@@ -204,7 +204,7 @@ export default function StockMovementsPage() {
               setPage(1);
             }}
             placeholder="Rechercher..."
-            className="w-full bg-transparent text-sm text-[#0f1535] placeholder:text-[#9298b4]"
+            className="w-full bg-transparent text-sm text-[#17212b] placeholder:text-[#9298b4]"
           />
         </div>
 
@@ -215,7 +215,7 @@ export default function StockMovementsPage() {
             setProductId(event.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 text-sm text-[#343b60] focus:border-[#6d5ef0]"
+          className="rounded-xl border border-[#e6e8eb] bg-white px-4 py-3 text-sm text-[#2f3b46] focus:border-[#1f5f5b]"
         >
           <option value="">Tous les produits</option>
           {products.map((product) => (
@@ -232,7 +232,7 @@ export default function StockMovementsPage() {
             setWarehouseId(event.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 text-sm text-[#343b60] focus:border-[#6d5ef0]"
+          className="rounded-xl border border-[#e6e8eb] bg-white px-4 py-3 text-sm text-[#2f3b46] focus:border-[#1f5f5b]"
         >
           <option value="">Tous les entrepôts</option>
           {warehouses.map((warehouse) => (
@@ -258,11 +258,11 @@ export default function StockMovementsPage() {
       )}
 
       {/* Tableau */}
-      <div className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-[#e6e8eb] bg-white shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1180px]">
             <thead className="bg-[#f8f8fd]">
-              <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
+              <tr className="border-b border-[#e6e8eb] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
                 <th className="px-5 py-4">Référence</th>
                 <th className="px-5 py-4">Type</th>
                 <th className="px-5 py-4">Sens</th>
@@ -303,7 +303,7 @@ export default function StockMovementsPage() {
                     <td className="px-5 py-4">
                       <Link
                         href={`/stock-movements/${movement.id}`}
-                        className="font-mono text-xs font-semibold text-[#343b60] hover:text-[#6d5ef0] hover:underline"
+                        className="font-mono text-xs font-semibold text-[#2f3b46] hover:text-[#1f5f5b] hover:underline"
                       >
                         {movement.reference}
                       </Link>
@@ -324,7 +324,7 @@ export default function StockMovementsPage() {
                     </td>
 
                     <td className="px-5 py-4">
-                      <p className="text-sm font-semibold text-[#0f1535]">
+                      <p className="text-sm font-semibold text-[#17212b]">
                         {movement.product?.name ?? "—"}
                       </p>
                       <p className="mt-1 text-xs text-[#9298b4]">
@@ -336,19 +336,19 @@ export default function StockMovementsPage() {
                       {movement.quantity}
                     </td>
 
-                    <td className="px-5 py-4 text-sm text-[#343b60]">
+                    <td className="px-5 py-4 text-sm text-[#2f3b46]">
                       {movement.warehouse?.name ?? "—"}
                     </td>
 
-                    <td className="px-5 py-4 text-sm text-[#6b7194]">
+                    <td className="px-5 py-4 text-sm text-[#5f6b76]">
                       {movement.location?.code ?? "—"}
                     </td>
 
-                    <td className="px-5 py-4 text-sm text-[#6b7194]">
+                    <td className="px-5 py-4 text-sm text-[#5f6b76]">
                       {movement.externalReference ?? "—"}
                     </td>
 
-                    <td className="px-5 py-4 text-sm text-[#6b7194]">
+                    <td className="px-5 py-4 text-sm text-[#5f6b76]">
                       {formatDate(movement.createdAt)}
                     </td>
                   </tr>

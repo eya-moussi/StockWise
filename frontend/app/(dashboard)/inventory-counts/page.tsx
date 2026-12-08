@@ -52,7 +52,7 @@ function getStatusStyle(status: string) {
     case "VALIDATED":
       return "bg-emerald-50 text-emerald-600";
     default:
-      return "bg-[#f0f1f8] text-[#6b7194]";
+      return "bg-[#f0f1f8] text-[#5f6b76]";
   }
 }
 
@@ -84,7 +84,7 @@ export default function InventoryCountsPage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-7xl">
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm">
           <div className="h-4 w-40 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
           <div className="mt-3 h-4 w-64 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
         </div>
@@ -114,11 +114,11 @@ export default function InventoryCountsPage() {
     <div className="mx-auto max-w-7xl">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+          <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
             Inventaires
           </h1>
 
-          <p className="mt-2 text-sm text-[#6b7194]">
+          <p className="mt-2 text-sm text-[#5f6b76]">
             Comparez les stocks comptés avec l’inventaire enregistré.
           </p>
         </div>
@@ -126,7 +126,7 @@ export default function InventoryCountsPage() {
         <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
 <Link
           href="/inventory-counts/create"
-          className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#6d5ef0] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
+          className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#1f5f5b] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
         >
           <Plus size={18} />
           Créer un inventaire
@@ -135,22 +135,22 @@ export default function InventoryCountsPage() {
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
-          <p className="text-sm text-[#6b7194]">Total des inventaires</p>
-          <p className="mt-2 text-2xl font-bold text-[#0f1535]">
+        <div className="rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm">
+          <p className="text-sm text-[#5f6b76]">Total des inventaires</p>
+          <p className="mt-2 text-2xl font-bold text-[#17212b]">
             {counts.length}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
-          <p className="text-sm text-[#6b7194]">Brouillons</p>
+        <div className="rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm">
+          <p className="text-sm text-[#5f6b76]">Brouillons</p>
           <p className="mt-2 text-2xl font-bold text-amber-600">
             {counts.filter((count) => count.status === "DRAFT").length}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
-          <p className="text-sm text-[#6b7194]">Validés</p>
+        <div className="rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm">
+          <p className="text-sm text-[#5f6b76]">Validés</p>
           <p className="mt-2 text-2xl font-bold text-emerald-600">
             {counts.filter((count) => count.status === "VALIDATED").length}
           </p>
@@ -160,17 +160,17 @@ export default function InventoryCountsPage() {
       {counts.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#d9dcef] bg-white p-12 text-center">
           <ClipboardList size={32} className="mx-auto mb-3 text-[#9298b4]" />
-          <p className="text-sm text-[#6b7194]">Aucun inventaire trouvé.</p>
+          <p className="text-sm text-[#5f6b76]">Aucun inventaire trouvé.</p>
           <p className="mt-2 text-sm text-[#9298b4]">
             Créez votre premier inventaire pour commencer.
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-[#e6e8eb] bg-white shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px]">
               <thead className="bg-[#f8f8fd]">
-                <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
+                <tr className="border-b border-[#e6e8eb] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
                   <th className="px-6 py-4">Date</th>
                   <th className="px-6 py-4">Entrepôt</th>
                   <th className="px-6 py-4">Produits</th>
@@ -191,15 +191,15 @@ export default function InventoryCountsPage() {
                       key={count.id}
                       className="border-b border-[#f0f1f8] last:border-0 hover:bg-[#fafaff]"
                     >
-                      <td className="px-6 py-4 text-sm text-[#6b7194]">
+                      <td className="px-6 py-4 text-sm text-[#5f6b76]">
                         {formatDate(count.createdAt)}
                       </td>
 
-                      <td className="px-6 py-4 text-sm font-semibold text-[#0f1535]">
+                      <td className="px-6 py-4 text-sm font-semibold text-[#17212b]">
                         {count.warehouse?.name ?? "Entrepôt inconnu"}
                       </td>
 
-                      <td className="px-6 py-4 text-sm text-[#6b7194]">
+                      <td className="px-6 py-4 text-sm text-[#5f6b76]">
                         {count.lines?.length ?? "—"}
                       </td>
 
@@ -226,7 +226,7 @@ export default function InventoryCountsPage() {
                       <td className="px-6 py-4 text-right">
                         <Link
                           href={`/inventory-counts/${count.id}`}
-                          className="text-sm font-semibold text-[#6d5ef0] transition hover:text-[#5b4ce0]"
+                          className="text-sm font-semibold text-[#1f5f5b] transition hover:text-[#5b4ce0]"
                         >
                           Ouvrir →
                         </Link>

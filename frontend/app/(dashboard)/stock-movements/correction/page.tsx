@@ -124,17 +124,17 @@ export default function CreateCorrectionPage() {
     <div className="mx-auto max-w-4xl">
       <Link
         href="/stock-movements"
-        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#6b7194] transition hover:text-[#6d5ef0]"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#5f6b76] transition hover:text-[#1f5f5b]"
       >
         <ArrowLeft size={17} />
         Retour à l&apos;historique
       </Link>
 
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+        <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
           Nouvelle correction
         </h1>
-        <p className="mt-2 text-sm text-[#6b7194]">
+        <p className="mt-2 text-sm text-[#5f6b76]">
           Ajustez le stock d&apos;un produit suite à un écart d&apos;inventaire ou une
           erreur de saisie.
         </p>
@@ -142,10 +142,10 @@ export default function CreateCorrectionPage() {
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm sm:p-8"
+        className="rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm sm:p-8"
       >
         <div className="mb-7">
-          <p className="mb-3 block text-sm font-semibold text-[#343b60]">
+          <p className="mb-3 block text-sm font-semibold text-[#2f3b46]">
             Type de correction
           </p>
 
@@ -156,17 +156,17 @@ export default function CreateCorrectionPage() {
               className={`flex items-center gap-3 rounded-xl border p-4 text-left transition ${
                 mode === "ADD"
                   ? "border-green-300 bg-green-50 ring-1 ring-green-200"
-                  : "border-[#e9ebf5] hover:bg-[#fafaff]"
+                  : "border-[#e6e8eb] hover:bg-[#fafaff]"
               }`}
             >
               <span className="rounded-lg bg-green-100 p-2 text-green-700">
                 <PlusCircle size={20} />
               </span>
               <span>
-                <span className="block text-sm font-semibold text-[#0f1535]">
+                <span className="block text-sm font-semibold text-[#17212b]">
                   Ajouter au stock
                 </span>
-                <span className="mt-1 block text-xs text-[#6b7194]">
+                <span className="mt-1 block text-xs text-[#5f6b76]">
                   Augmenter la quantité disponible
                 </span>
               </span>
@@ -178,17 +178,17 @@ export default function CreateCorrectionPage() {
               className={`flex items-center gap-3 rounded-xl border p-4 text-left transition ${
                 mode === "REMOVE"
                   ? "border-red-300 bg-red-50 ring-1 ring-red-200"
-                  : "border-[#e9ebf5] hover:bg-[#fafaff]"
+                  : "border-[#e6e8eb] hover:bg-[#fafaff]"
               }`}
             >
               <span className="rounded-lg bg-red-100 p-2 text-red-700">
                 <MinusCircle size={20} />
               </span>
               <span>
-                <span className="block text-sm font-semibold text-[#0f1535]">
+                <span className="block text-sm font-semibold text-[#17212b]">
                   Retirer du stock
                 </span>
-                <span className="mt-1 block text-xs text-[#6b7194]">
+                <span className="mt-1 block text-xs text-[#5f6b76]">
                   Diminuer la quantité disponible
                 </span>
               </span>
@@ -200,7 +200,7 @@ export default function CreateCorrectionPage() {
           <div>
             <label
               htmlFor="correction-product"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Produit *
             </label>
@@ -223,7 +223,7 @@ export default function CreateCorrectionPage() {
                 }
               }}
               disabled={productsLoading}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b] disabled:opacity-60"
               required
             >
               <option value="">
@@ -249,7 +249,7 @@ export default function CreateCorrectionPage() {
           <div>
             <label
               htmlFor="correction-warehouse"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Entrepôt *
             </label>
@@ -272,7 +272,7 @@ export default function CreateCorrectionPage() {
                 }
               }}
               disabled={warehousesLoading}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b] disabled:opacity-60"
               required
             >
               <option value="">
@@ -298,7 +298,7 @@ export default function CreateCorrectionPage() {
           <div>
             <label
               htmlFor="correction-quantity"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Quantité *
             </label>
@@ -309,7 +309,7 @@ export default function CreateCorrectionPage() {
               step="1"
               value={quantity}
               onChange={(event) => setQuantity(event.target.value)}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b]"
               required
             />
           </div>
@@ -317,7 +317,7 @@ export default function CreateCorrectionPage() {
           <div className="sm:col-span-2">
             <label
               htmlFor="correction-reason"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Raison (facultatif)
             </label>
@@ -327,17 +327,17 @@ export default function CreateCorrectionPage() {
               onChange={(event) => setReason(event.target.value)}
               placeholder="Ex. : écart d'inventaire, produit endommagé..."
               maxLength={500}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b]"
             />
           </div>
         </div>
 
-        <div className="mt-5 rounded-xl border border-[#e9ebf5] bg-[#fafaff] p-4">
-          <p className="text-sm font-medium text-[#343b60]">
+        <div className="mt-5 rounded-xl border border-[#e6e8eb] bg-[#fafaff] p-4">
+          <p className="text-sm font-medium text-[#2f3b46]">
             <SlidersHorizontal size={16} className="mr-2 inline" />
             Impact sur le stock
           </p>
-          <p className="mt-1 text-sm text-[#6b7194]">
+          <p className="mt-1 text-sm text-[#5f6b76]">
             {mode === "ADD"
               ? "La correction ajoute la quantité saisie au stock de l'entrepôt."
               : "La correction retire la quantité saisie du stock de l'entrepôt."}
@@ -353,18 +353,18 @@ export default function CreateCorrectionPage() {
           </p>
         )}
 
-        <div className="mt-8 flex flex-wrap gap-3 border-t border-[#e9ebf5] pt-6">
+        <div className="mt-8 flex flex-wrap gap-3 border-t border-[#e6e8eb] pt-6">
           <button
             type="submit"
             disabled={mutation.isPending}
-            className="rounded-xl bg-[#6d5ef0] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl bg-[#1f5f5b] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {mutation.isPending ? "Enregistrement..." : "Enregistrer la correction"}
           </button>
 
           <Link
             href="/stock-movements"
-            className="rounded-xl border border-[#e9ebf5] px-6 py-3 text-sm font-medium text-[#343b60] transition hover:bg-[#f3f4fb]"
+            className="rounded-xl border border-[#e6e8eb] px-6 py-3 text-sm font-medium text-[#2f3b46] transition hover:bg-[#f6f7f8]"
           >
             Annuler
           </Link>

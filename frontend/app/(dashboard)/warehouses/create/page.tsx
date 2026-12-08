@@ -137,7 +137,7 @@ export default function CreateWarehousePage() {
       {/* Retour */}
       <Link
         href="/warehouses"
-        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#6b7194] transition hover:text-[#6d5ef0]"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#5f6b76] transition hover:text-[#1f5f5b]"
       >
         <ArrowLeft size={17} />
         Retour aux entrepôts
@@ -145,11 +145,11 @@ export default function CreateWarehousePage() {
 
       {/* En-tête */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+        <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
           Ajouter un entrepôt
         </h1>
 
-        <p className="mt-2 text-sm text-[#6b7194]">
+        <p className="mt-2 text-sm text-[#5f6b76]">
           Renseignez les informations du nouvel entrepôt.
         </p>
       </div>
@@ -157,14 +157,14 @@ export default function CreateWarehousePage() {
       {/* Formulaire */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm sm:p-8"
+        className="rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm sm:p-8"
       >
         <div className="mb-6">
-          <h2 className="text-lg font-semibold text-[#0f1535]">
+          <h2 className="text-lg font-semibold text-[#17212b]">
             Informations de l&apos;entrepôt
           </h2>
 
-          <p className="mt-1 text-sm text-[#6b7194]">
+          <p className="mt-1 text-sm text-[#5f6b76]">
             Les champs marqués d&apos;un astérisque sont obligatoires.
           </p>
         </div>
@@ -174,7 +174,7 @@ export default function CreateWarehousePage() {
           <div>
             <label
               htmlFor="name"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Nom de l&apos;entrepôt *
             </label>
@@ -187,7 +187,7 @@ export default function CreateWarehousePage() {
               placeholder="Exemple : Entrepôt central"
               maxLength={100}
               required
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] transition focus:border-[#1f5f5b]"
             />
           </div>
 
@@ -195,7 +195,7 @@ export default function CreateWarehousePage() {
           <div>
             <label
               htmlFor="type"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Type d&apos;entrepôt *
             </label>
@@ -207,7 +207,7 @@ export default function CreateWarehousePage() {
                 setType(event.target.value as WarehouseType)
               }
               required
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] transition focus:border-[#1f5f5b]"
             >
               {warehouseTypes.map((item) => (
                 <option key={item.value} value={item.value}>
@@ -221,7 +221,7 @@ export default function CreateWarehousePage() {
           <div>
             <label
               htmlFor="description"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Description
               <span className="ml-1 font-normal text-[#9298b4]">
@@ -236,18 +236,18 @@ export default function CreateWarehousePage() {
               placeholder="Décrivez brièvement cet entrepôt..."
               maxLength={500}
               rows={4}
-              className="w-full resize-y rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]"
+              className="w-full resize-y rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] transition focus:border-[#1f5f5b]"
             />
           </div>
 
           {/* Emplacements */}
-          <div className="border-t border-[#e9ebf5] pt-6">
+          <div className="border-t border-[#e6e8eb] pt-6">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-[#0f1535]">
+                <h2 className="text-lg font-semibold text-[#17212b]">
                   Emplacements
                 </h2>
-                <p className="mt-1 text-sm text-[#6b7194]">
+                <p className="mt-1 text-sm text-[#5f6b76]">
                   Ajoutez dès maintenant les emplacements de stockage
                   (facultatif).
                 </p>
@@ -256,7 +256,7 @@ export default function CreateWarehousePage() {
               <button
                 type="button"
                 onClick={addLocationRow}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#d9dcef] px-3 py-2 text-sm font-medium text-[#6d5ef0] transition hover:bg-[#f3f4fb]"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#d9dcef] px-3 py-2 text-sm font-medium text-[#1f5f5b] transition hover:bg-[#f6f7f8]"
               >
                 <Plus size={16} />
                 Ajouter un emplacement
@@ -273,7 +273,7 @@ export default function CreateWarehousePage() {
                 {locations.map((row, index) => (
                   <div
                     key={index}
-                    className="grid gap-3 rounded-xl border border-[#e9ebf5] bg-[#fafaff] p-3 sm:grid-cols-[1fr_1.4fr_1.6fr_auto]"
+                    className="grid gap-3 rounded-xl border border-[#e6e8eb] bg-[#fafaff] p-3 sm:grid-cols-[1fr_1.4fr_1.6fr_auto]"
                   >
                     <input
                       id={`warehouse-location-${index}-code`}
@@ -284,7 +284,7 @@ export default function CreateWarehousePage() {
                       placeholder="Code *"
                       aria-label={`Code de l'emplacement ${index + 1}`}
                       maxLength={30}
-                      className="rounded-lg border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
+                      className="rounded-lg border border-[#e6e8eb] bg-white px-3 py-2 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b]"
                     />
                     <input
                       id={`warehouse-location-${index}-name`}
@@ -295,7 +295,7 @@ export default function CreateWarehousePage() {
                       placeholder="Nom *"
                       aria-label={`Nom de l'emplacement ${index + 1}`}
                       maxLength={100}
-                      className="rounded-lg border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
+                      className="rounded-lg border border-[#e6e8eb] bg-white px-3 py-2 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b]"
                     />
                     <input
                       id={`warehouse-location-${index}-description`}
@@ -308,7 +308,7 @@ export default function CreateWarehousePage() {
                       placeholder="Description (facultatif)"
                       aria-label={`Description de l'emplacement ${index + 1}`}
                       maxLength={500}
-                      className="rounded-lg border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
+                      className="rounded-lg border border-[#e6e8eb] bg-white px-3 py-2 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b]"
                     />
                     <button
                       type="button"
@@ -337,18 +337,18 @@ export default function CreateWarehousePage() {
         )}
 
         {/* Boutons */}
-        <div className="mt-8 flex flex-wrap gap-3 border-t border-[#e9ebf5] pt-6">
+        <div className="mt-8 flex flex-wrap gap-3 border-t border-[#e6e8eb] pt-6">
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-[#6d5ef0] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl bg-[#1f5f5b] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Création en cours..." : "Créer l'entrepôt"}
           </button>
 
           <Link
             href="/warehouses"
-            className="rounded-xl border border-[#e9ebf5] px-6 py-3 text-sm font-medium text-[#343b60] transition hover:bg-[#f3f4fb]"
+            className="rounded-xl border border-[#e6e8eb] px-6 py-3 text-sm font-medium text-[#2f3b46] transition hover:bg-[#f6f7f8]"
           >
             Annuler
           </Link>

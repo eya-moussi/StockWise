@@ -78,35 +78,35 @@ export default function CreateProductPage() {
     <div className="mx-auto max-w-3xl">
       <Link
         href="/products"
-        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#6b7194] transition hover:text-[#6d5ef0]"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#5f6b76] transition hover:text-[#1f5f5b]"
       >
         <ArrowLeft size={17} />
         Retour aux produits
       </Link>
 
       <div className="mb-7">
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#f0efff] text-[#6d5ef0]">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#f3f8f7] text-[#1f5f5b]">
           <PackagePlus size={24} />
         </div>
 
-        <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+        <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
           Ajouter un produit
         </h1>
 
-        <p className="mt-2 text-sm text-[#6b7194]">
+        <p className="mt-2 text-sm text-[#5f6b76]">
           Renseignez les informations du nouveau produit.
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm sm:p-8"
+        className="rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm sm:p-8"
       >
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label
               htmlFor="reference"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Référence
             </label>
@@ -117,7 +117,7 @@ export default function CreateProductPage() {
               onChange={(event) => setReference(event.target.value)}
               placeholder="Ex. PRD-001"
               maxLength={50}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] transition focus:border-[#1f5f5b]"
               required
             />
           </div>
@@ -125,7 +125,7 @@ export default function CreateProductPage() {
           <div>
             <label
               htmlFor="name"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Nom du produit
             </label>
@@ -136,7 +136,7 @@ export default function CreateProductPage() {
               onChange={(event) => setName(event.target.value)}
               placeholder="Ex. Clavier sans fil"
               maxLength={150}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] transition focus:border-[#1f5f5b]"
               required
             />
           </div>
@@ -144,7 +144,7 @@ export default function CreateProductPage() {
           <div>
             <label
               htmlFor="minStock"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Stock minimum
             </label>
@@ -156,7 +156,7 @@ export default function CreateProductPage() {
               step="1"
               value={minStock}
               onChange={(event) => setMinStock(event.target.value)}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] transition focus:border-[#1f5f5b]"
               required
             />
 
@@ -168,7 +168,7 @@ export default function CreateProductPage() {
           <div>
             <label
               htmlFor="categoryId"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Catégorie
             </label>
@@ -178,7 +178,7 @@ export default function CreateProductPage() {
               value={categoryId}
               onChange={(event) => setCategoryId(event.target.value)}
               disabled={isLoading || isError || categories.length === 0}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] transition focus:border-[#1f5f5b] disabled:opacity-60"
               required
             >
               <option value="">
@@ -214,10 +214,10 @@ export default function CreateProductPage() {
           </p>
         )}
 
-        <div className="mt-8 flex flex-wrap justify-end gap-3 border-t border-[#e9ebf5] pt-6">
+        <div className="mt-8 flex flex-wrap justify-end gap-3 border-t border-[#e6e8eb] pt-6">
           <Link
             href="/products"
-            className="rounded-xl border border-[#e9ebf5] px-5 py-3 text-sm font-medium text-[#343b60] transition hover:bg-[#f8f8fd]"
+            className="rounded-xl border border-[#e6e8eb] px-5 py-3 text-sm font-medium text-[#2f3b46] transition hover:bg-[#f8f8fd]"
           >
             Annuler
           </Link>
@@ -225,7 +225,7 @@ export default function CreateProductPage() {
           <button
             type="submit"
             disabled={saving || isLoading || categories.length === 0}
-            className="rounded-xl bg-[#6d5ef0] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl bg-[#1f5f5b] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Création..." : "Créer le produit"}
           </button>

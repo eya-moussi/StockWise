@@ -4,13 +4,13 @@ export class CreateProductDto {
 
   @IsString()
   @IsNotEmpty()
-  @MaxLength(50)
+  @MaxLength(20)
   reference!: string;
 
 
   @IsString()
   @IsNotEmpty()
-  @MaxLength(150)
+  @MaxLength(10)
   name!: string;
 
 

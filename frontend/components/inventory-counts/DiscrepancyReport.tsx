@@ -46,7 +46,7 @@ export default function DiscrepancyReport({ lines }: DiscrepancyReportProps) {
   if (lines.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-[#d9dcef] bg-[#fafaff] p-8 text-center">
-        <p className="text-sm text-[#6b7194]">
+        <p className="text-sm text-[#5f6b76]">
           Aucune donnée d’écart n’est disponible pour cet inventaire.
         </p>
       </div>
@@ -62,16 +62,16 @@ export default function DiscrepancyReport({ lines }: DiscrepancyReportProps) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-[#e9ebf5] bg-[#fafaff] p-4">
+        <div className="rounded-xl border border-[#e6e8eb] bg-[#fafaff] p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
             Produits comptés
           </p>
-          <p className="mt-1 text-xl font-bold text-[#0f1535]">
+          <p className="mt-1 text-xl font-bold text-[#17212b]">
             {lines.length}
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#e9ebf5] bg-[#fafaff] p-4">
+        <div className="rounded-xl border border-[#e6e8eb] bg-[#fafaff] p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
             Écarts
           </p>
@@ -86,7 +86,7 @@ export default function DiscrepancyReport({ lines }: DiscrepancyReportProps) {
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#e9ebf5] bg-[#fafaff] p-4">
+        <div className="rounded-xl border border-[#e6e8eb] bg-[#fafaff] p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
             Écart net
           </p>
@@ -101,11 +101,11 @@ export default function DiscrepancyReport({ lines }: DiscrepancyReportProps) {
       {lines.map((line) => (
         <div
           key={line.id}
-          className="rounded-xl border border-[#e9ebf5] bg-[#fafaff] p-4"
+          className="rounded-xl border border-[#e6e8eb] bg-[#fafaff] p-4"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p className="text-sm font-semibold text-[#0f1535]">
+              <p className="text-sm font-semibold text-[#17212b]">
                 {productLabel(line)}
               </p>
               {line.product?.reference && (
@@ -132,14 +132,14 @@ export default function DiscrepancyReport({ lines }: DiscrepancyReportProps) {
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
             <div>
               <dt className="text-xs text-[#9298b4]">Quantité théorique</dt>
-              <dd className="mt-0.5 font-medium text-[#343b60]">
+              <dd className="mt-0.5 font-medium text-[#2f3b46]">
                 {line.systemQty}
               </dd>
             </div>
 
             <div>
               <dt className="text-xs text-[#9298b4]">Quantité comptée</dt>
-              <dd className="mt-0.5 font-medium text-[#343b60]">
+              <dd className="mt-0.5 font-medium text-[#2f3b46]">
                 {line.countedQty ?? "Non compté"}
               </dd>
             </div>
@@ -157,7 +157,7 @@ export default function DiscrepancyReport({ lines }: DiscrepancyReportProps) {
 
             <div>
               <dt className="text-xs text-[#9298b4]">Justification</dt>
-              <dd className="mt-0.5 font-medium text-[#343b60]">
+              <dd className="mt-0.5 font-medium text-[#2f3b46]">
                 {line.justification || "—"}
               </dd>
             </div>

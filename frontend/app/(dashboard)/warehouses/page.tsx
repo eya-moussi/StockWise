@@ -203,11 +203,11 @@ export default function WarehousesPage() {
       {/* En-tête */}
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+          <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
             Entrepôts
           </h1>
 
-          <p className="mt-2 text-sm text-[#6b7194]">
+          <p className="mt-2 text-sm text-[#5f6b76]">
             Consultez et gérez les différents entrepôts.
           </p>
         </div>
@@ -215,7 +215,7 @@ export default function WarehousesPage() {
         <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
         <Link
           href="/warehouses/create"
-          className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#6d5ef0] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
+          className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#1f5f5b] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
         >
           <Plus size={18} />
           Ajouter un entrepôt
@@ -228,14 +228,14 @@ export default function WarehousesPage() {
       {editingWarehouse && (
         <form
           onSubmit={handleUpdate}
-          className="mb-6 rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm"
+          className="mb-6 rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm"
         >
           <div className="mb-5 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-[#0f1535]">
+              <h2 className="text-lg font-semibold text-[#17212b]">
                 Modifier l&apos;entrepôt
               </h2>
-              <p className="mt-1 text-sm text-[#6b7194]">
+              <p className="mt-1 text-sm text-[#5f6b76]">
                 Modifiez les informations de l&apos;entrepôt sélectionné.
               </p>
             </div>
@@ -244,7 +244,7 @@ export default function WarehousesPage() {
               type="button"
               onClick={closeEdit}
               aria-label="Fermer"
-              className="rounded-lg p-2 text-[#6b7194] hover:bg-[#f3f4fb]"
+              className="rounded-lg p-2 text-[#5f6b76] hover:bg-[#f6f7f8]"
             >
               <X size={20} aria-hidden="true" />
             </button>
@@ -254,7 +254,7 @@ export default function WarehousesPage() {
             <div>
               <label
                 htmlFor="warehouse-edit-name"
-                className="mb-2 block text-sm font-medium text-[#343b60]"
+                className="mb-2 block text-sm font-medium text-[#2f3b46]"
               >
                 Nom de l&apos;entrepôt
               </label>
@@ -264,7 +264,7 @@ export default function WarehousesPage() {
                 onChange={(event) =>
                   setForm({ ...form, name: event.target.value })
                 }
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
+                className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b]"
                 required
               />
             </div>
@@ -272,7 +272,7 @@ export default function WarehousesPage() {
             <div>
               <label
                 htmlFor="warehouse-edit-type"
-                className="mb-2 block text-sm font-medium text-[#343b60]"
+                className="mb-2 block text-sm font-medium text-[#2f3b46]"
               >
                 Type d&apos;entrepôt
               </label>
@@ -285,7 +285,7 @@ export default function WarehousesPage() {
                     type: event.target.value as WarehouseType,
                   })
                 }
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
+                className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b]"
                 required
               >
                 {warehouseTypes.map((type) => (
@@ -299,7 +299,7 @@ export default function WarehousesPage() {
             <div className="sm:col-span-2">
               <label
                 htmlFor="warehouse-edit-description"
-                className="mb-2 block text-sm font-medium text-[#343b60]"
+                className="mb-2 block text-sm font-medium text-[#2f3b46]"
               >
                 Description (facultative)
               </label>
@@ -310,7 +310,7 @@ export default function WarehousesPage() {
                   setForm({ ...form, description: event.target.value })
                 }
                 rows={3}
-                className="w-full resize-y rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
+                className="w-full resize-y rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b]"
               />
             </div>
           </div>
@@ -319,11 +319,11 @@ export default function WarehousesPage() {
             <p role="alert" className="mt-4 text-sm text-red-600">{formError}</p>
           )}
 
-          <div className="mt-6 flex flex-wrap gap-3 border-t border-[#e9ebf5] pt-5">
+          <div className="mt-6 flex flex-wrap gap-3 border-t border-[#e6e8eb] pt-5">
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-[#6d5ef0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5b4ce0] disabled:opacity-50"
+              className="rounded-xl bg-[#1f5f5b] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5b4ce0] disabled:opacity-50"
             >
               {saving ? "Enregistrement..." : "Enregistrer"}
             </button>
@@ -331,7 +331,7 @@ export default function WarehousesPage() {
             <button
               type="button"
               onClick={closeEdit}
-              className="rounded-xl border border-[#e9ebf5] px-5 py-2.5 text-sm font-medium text-[#343b60] hover:bg-[#f3f4fb]"
+              className="rounded-xl border border-[#e6e8eb] px-5 py-2.5 text-sm font-medium text-[#2f3b46] hover:bg-[#f6f7f8]"
             >
               Annuler
             </button>
@@ -341,7 +341,7 @@ export default function WarehousesPage() {
       </RoleGate>
 
       {/* Recherche */}
-      <div className="mb-5 flex items-center gap-3 rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-[#6d5ef0] sm:max-w-md">
+      <div className="mb-5 flex items-center gap-3 rounded-xl border border-[#e6e8eb] bg-white px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-[#1f5f5b] sm:max-w-md">
         <Search size={19} className="shrink-0 text-[#9298b4]" aria-hidden="true" />
         <input
           type="search"
@@ -352,7 +352,7 @@ export default function WarehousesPage() {
           }}
           placeholder="Rechercher un entrepôt..."
           aria-label="Rechercher un entrepôt"
-          className="w-full bg-transparent text-sm text-[#0f1535] placeholder:text-[#9298b4] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
+          className="w-full bg-transparent text-sm text-[#17212b] placeholder:text-[#9298b4] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b]"
         />
       </div>
 
@@ -366,11 +366,11 @@ export default function WarehousesPage() {
       )}
 
       {/* Tableau */}
-      <div className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-[#e6e8eb] bg-white shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px]">
             <thead className="bg-[#f8f8fd]">
-              <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
+              <tr className="border-b border-[#e6e8eb] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
                 <th className="px-6 py-4">ID</th>
                 <th className="px-6 py-4">Nom</th>
                 <th className="px-6 py-4">Type</th>
@@ -400,19 +400,19 @@ export default function WarehousesPage() {
                       #{warehouse.id}
                     </td>
 
-                    <td className="px-6 py-4 text-sm font-semibold text-[#0f1535]">
+                    <td className="px-6 py-4 text-sm font-semibold text-[#17212b]">
                       {warehouse.name}
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-[#6d5ef0]">
+                    <td className="px-6 py-4 text-sm text-[#1f5f5b]">
                       {getTypeLabel(warehouse.type)}
                     </td>
 
-                    <td className="max-w-xs truncate px-6 py-4 text-sm text-[#6b7194]">
+                    <td className="max-w-xs truncate px-6 py-4 text-sm text-[#5f6b76]">
                       {warehouse.description || "—"}
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-[#6b7194]">
+                    <td className="px-6 py-4 text-sm text-[#5f6b76]">
                       {new Date(warehouse.createdAt).toLocaleDateString(
                         "fr-FR"
                       )}
@@ -424,7 +424,7 @@ export default function WarehousesPage() {
                           href={`/warehouses/${warehouse.id}/locations`}
                           title="Gérer les emplacements"
                           aria-label={`Gérer les emplacements de l'entrepôt ${warehouse.name}`}
-                          className="rounded-lg p-2 text-[#6b7194] transition hover:bg-[#f3f4fb] hover:text-[#6d5ef0]"
+                          className="rounded-lg p-2 text-[#5f6b76] transition hover:bg-[#f6f7f8] hover:text-[#1f5f5b]"
                         >
                           <MapPin size={17} aria-hidden="true" />
                         </Link>
@@ -435,7 +435,7 @@ export default function WarehousesPage() {
                           onClick={() => openEdit(warehouse)}
                           title="Modifier"
                           aria-label={`Modifier l'entrepôt ${warehouse.name}`}
-                          className="rounded-lg p-2 text-[#6d5ef0] transition hover:bg-[#f0efff]"
+                          className="rounded-lg p-2 text-[#1f5f5b] transition hover:bg-[#f3f8f7]"
                         >
                           <Pencil size={17} aria-hidden="true" />
                         </button>

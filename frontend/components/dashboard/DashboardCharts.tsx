@@ -29,9 +29,9 @@ export default function DashboardCharts({
         {[0, 1].map((index) => (
           <div
             key={index}
-            className="h-72 rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm"
+            className="h-72 rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm"
           >
-            <div className="h-full w-full rounded-xl bg-[#f3f4fb] motion-safe:animate-pulse" />
+            <div className="h-full w-full rounded-xl bg-[#f6f7f8] motion-safe:animate-pulse" />
           </div>
         ))}
       </div>
@@ -58,13 +58,13 @@ export default function DashboardCharts({
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       {/* Graphique A — Stock par entrepôt */}
-      <figure className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm">
-        <figcaption className="font-semibold text-[#0f1535]">
+      <figure className="rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm">
+        <figcaption className="font-semibold text-[#17212b]">
           Stock par entrepôt
         </figcaption>
 
         {sortedWarehouses.length === 0 ? (
-          <p className="mt-6 text-sm text-[#9a9db5]">
+          <p className="mt-6 text-sm text-[#7b8792]">
             Aucun entrepôt enregistré.
           </p>
         ) : (
@@ -77,15 +77,15 @@ export default function DashboardCharts({
                 return (
                   <li key={warehouse.id}>
                     <div className="flex items-center justify-between gap-3 text-sm">
-                      <span className="font-medium text-[#343b60]">
+                      <span className="font-medium text-[#2f3b46]">
                         {warehouse.name}
                       </span>
-                      <span className="font-semibold text-[#0f1535]">
+                      <span className="font-semibold text-[#17212b]">
                         {warehouse.quantity}
                       </span>
                     </div>
 
-                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#f3f4fb]">
+                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#f6f7f8]">
                       <div
                         title={`${warehouse.name} : ${warehouse.quantity} unités`}
                         className="h-full rounded-full motion-safe:transition-all"
@@ -122,13 +122,13 @@ export default function DashboardCharts({
       </figure>
 
       {/* Graphique B — Entrées et sorties sur 14 jours */}
-      <figure className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm">
-        <figcaption className="font-semibold text-[#0f1535]">
+      <figure className="rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm">
+        <figcaption className="font-semibold text-[#17212b]">
           Entrées et sorties — 14 derniers jours
         </figcaption>
 
         {!hasDailyMovements ? (
-          <p className="mt-6 text-sm text-[#9a9db5]">
+          <p className="mt-6 text-sm text-[#7b8792]">
             Aucun mouvement sur les 14 derniers jours.
           </p>
         ) : (
@@ -156,14 +156,14 @@ export default function DashboardCharts({
                     />
                   </div>
 
-                  <span className="mt-2 text-center text-[10px] text-[#6b7194]">
+                  <span className="mt-2 text-center text-[10px] text-[#5f6b76]">
                     {day.day}
                   </span>
                 </div>
               ))}
             </div>
 
-            <div className="mt-4 flex items-center gap-4 text-xs text-[#6b7194]">
+            <div className="mt-4 flex items-center gap-4 text-xs text-[#5f6b76]">
               <span className="inline-flex items-center gap-2">
                 <span
                   aria-hidden="true"

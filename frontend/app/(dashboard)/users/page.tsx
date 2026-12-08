@@ -224,18 +224,18 @@ export default function UsersPage() {
   }
 
   const fieldClass =
-    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]";
+    "w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] transition focus:border-[#1f5f5b]";
 
   return (
     <div className="mx-auto max-w-7xl">
       {/* En-tête */}
       <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+          <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
             Utilisateurs
           </h1>
 
-          <p className="mt-2 text-sm text-[#6b7194]">
+          <p className="mt-2 text-sm text-[#5f6b76]">
             Créez, modifiez et supprimez les comptes utilisateurs et leurs rôles.
           </p>
         </div>
@@ -243,7 +243,7 @@ export default function UsersPage() {
         <button
           type="button"
           onClick={openCreateForm}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#6d5ef0] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#1f5f5b] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
         >
           <Plus size={18} />
           Nouvel utilisateur
@@ -258,11 +258,11 @@ export default function UsersPage() {
       )}
 
       {/* Tableau des utilisateurs */}
-      <section className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm">
+      <section className="rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-[#e9ebf5] text-[#6b7194]">
+              <tr className="border-b border-[#e6e8eb] text-[#5f6b76]">
                 <th className="pb-3 font-medium">Nom complet</th>
                 <th className="pb-3 font-medium">E-mail</th>
                 <th className="pb-3 font-medium">Rôle</th>
@@ -274,16 +274,16 @@ export default function UsersPage() {
             <tbody className="divide-y divide-[#f2f3f9]">
               {paginatedUsers.map((user: User) => (
                 <tr key={user.id} className="hover:bg-[#fafaff]">
-                  <td className="py-4 font-medium text-[#0f1535]">
+                  <td className="py-4 font-medium text-[#17212b]">
                     {user.fullName}
                   </td>
-                  <td className="py-4 text-[#6b7194]">{user.email}</td>
+                  <td className="py-4 text-[#5f6b76]">{user.email}</td>
                   <td className="py-4">
-                    <span className="inline-flex rounded-full bg-[#eeedfc] px-3 py-1 text-xs font-semibold text-[#6d5ef0]">
+                    <span className="inline-flex rounded-full bg-[#edf5f4] px-3 py-1 text-xs font-semibold text-[#1f5f5b]">
                       {roleLabel(user.roleId)}
                     </span>
                   </td>
-                  <td className="py-4 text-[#6b7194]">
+                  <td className="py-4 text-[#5f6b76]">
                     {new Date(user.createdAt).toLocaleDateString("fr-FR")}
                   </td>
                   <td className="py-4">
@@ -291,7 +291,7 @@ export default function UsersPage() {
                       <button
                         type="button"
                         onClick={() => openEditForm(user)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#e9ebf5] px-3 py-2 text-xs font-medium text-[#343b60] transition hover:bg-[#f3f4fb]"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#e6e8eb] px-3 py-2 text-xs font-medium text-[#2f3b46] transition hover:bg-[#f6f7f8]"
                         aria-label={`Modifier ${user.fullName}`}
                       >
                         <Pencil size={14} aria-hidden="true" />
@@ -321,7 +321,7 @@ export default function UsersPage() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-10 text-center text-sm text-[#9a9db5]"
+                    className="py-10 text-center text-sm text-[#7b8792]"
                   >
                     Aucun utilisateur trouvé.
                   </td>
@@ -342,14 +342,14 @@ export default function UsersPage() {
 
       {/* Formulaire création / modification */}
       {isFormOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f1535]/40 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#17212b]/40 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-xl">
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold text-[#0f1535]">
+                <h2 className="text-xl font-bold text-[#17212b]">
                   {editingUser ? "Modifier l'utilisateur" : "Nouvel utilisateur"}
                 </h2>
-                <p className="mt-1 text-sm text-[#6b7194]">
+                <p className="mt-1 text-sm text-[#5f6b76]">
                   {editingUser
                     ? "Mettez à jour les informations du compte."
                     : "Créez un compte et attribuez-lui un rôle."}
@@ -359,7 +359,7 @@ export default function UsersPage() {
               <button
                 type="button"
                 onClick={closeForm}
-                className="rounded-lg p-1.5 text-[#6b7194] transition hover:bg-[#f3f4fb]"
+                className="rounded-lg p-1.5 text-[#5f6b76] transition hover:bg-[#f6f7f8]"
                 aria-label="Fermer"
               >
                 <X size={20} aria-hidden="true" />
@@ -370,7 +370,7 @@ export default function UsersPage() {
               <div>
                 <label
                   htmlFor="fullName"
-                  className="mb-1.5 block text-sm font-medium text-[#343b60]"
+                  className="mb-1.5 block text-sm font-medium text-[#2f3b46]"
                 >
                   Nom complet *
                 </label>
@@ -389,7 +389,7 @@ export default function UsersPage() {
               <div>
                 <label
                   htmlFor="email"
-                  className="mb-1.5 block text-sm font-medium text-[#343b60]"
+                  className="mb-1.5 block text-sm font-medium text-[#2f3b46]"
                 >
                   Email *
                 </label>
@@ -407,7 +407,7 @@ export default function UsersPage() {
               <div>
                 <label
                   htmlFor="password"
-                  className="mb-1.5 block text-sm font-medium text-[#343b60]"
+                  className="mb-1.5 block text-sm font-medium text-[#2f3b46]"
                 >
                   Mot de passe {editingUser ? "(laisser vide pour conserver)" : "*"}
                 </label>
@@ -432,7 +432,7 @@ export default function UsersPage() {
               <div>
                 <label
                   htmlFor="roleId"
-                  className="mb-1.5 block text-sm font-medium text-[#343b60]"
+                  className="mb-1.5 block text-sm font-medium text-[#2f3b46]"
                 >
                   Rôle *
                 </label>
@@ -456,11 +456,11 @@ export default function UsersPage() {
                 </div>
               )}
 
-              <div className="flex flex-wrap gap-3 border-t border-[#e9ebf5] pt-5">
+              <div className="flex flex-wrap gap-3 border-t border-[#e6e8eb] pt-5">
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-[#6d5ef0] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-xl bg-[#1f5f5b] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {saving
                     ? "Enregistrement..."
@@ -473,7 +473,7 @@ export default function UsersPage() {
                   type="button"
                   onClick={closeForm}
                   disabled={saving}
-                  className="rounded-xl border border-[#e9ebf5] px-5 py-3 text-sm font-medium text-[#343b60] transition hover:bg-[#f3f4fb] disabled:opacity-50"
+                  className="rounded-xl border border-[#e6e8eb] px-5 py-3 text-sm font-medium text-[#2f3b46] transition hover:bg-[#f6f7f8] disabled:opacity-50"
                 >
                   Annuler
                 </button>

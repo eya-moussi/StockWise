@@ -209,11 +209,11 @@ export default function ProductsPage() {
       {/* En-tête */}
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+          <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
             Produits
           </h1>
 
-          <p className="mt-2 text-sm text-[#6b7194]">
+          <p className="mt-2 text-sm text-[#5f6b76]">
             Consultez et gérez les produits de votre inventaire.
           </p>
         </div>
@@ -221,7 +221,7 @@ export default function ProductsPage() {
         <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
           <Link
             href="/products/create"
-            className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#6d5ef0] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
+            className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#1f5f5b] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
           >
             <Plus size={18} aria-hidden="true" />
             Ajouter un produit
@@ -234,14 +234,14 @@ export default function ProductsPage() {
       {editingProduct && (
         <form
           onSubmit={handleUpdate}
-          className="mb-6 rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm"
+          className="mb-6 rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm"
         >
           <div className="mb-5 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-[#0f1535]">
+              <h2 className="text-lg font-semibold text-[#17212b]">
                 Modifier le produit
               </h2>
-              <p className="mt-1 text-sm text-[#6b7194]">
+              <p className="mt-1 text-sm text-[#5f6b76]">
                 Modifiez les informations du produit sélectionné.
               </p>
             </div>
@@ -250,7 +250,7 @@ export default function ProductsPage() {
               type="button"
               onClick={closeEdit}
               aria-label="Fermer"
-              className="rounded-lg p-2 text-[#6b7194] hover:bg-[#f3f4fb]"
+              className="rounded-lg p-2 text-[#5f6b76] hover:bg-[#f6f7f8]"
             >
               <X size={20} aria-hidden="true" />
             </button>
@@ -260,7 +260,7 @@ export default function ProductsPage() {
             <div>
               <label
                 htmlFor="product-reference"
-                className="mb-2 block text-sm font-medium text-[#343b60]"
+                className="mb-2 block text-sm font-medium text-[#2f3b46]"
               >
                 Référence
               </label>
@@ -270,7 +270,7 @@ export default function ProductsPage() {
                 onChange={(event) =>
                   setForm({ ...form, reference: event.target.value })
                 }
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] focus:border-[#6d5ef0]"
+                className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] focus:border-[#1f5f5b]"
                 required
               />
             </div>
@@ -278,7 +278,7 @@ export default function ProductsPage() {
             <div>
               <label
                 htmlFor="product-name"
-                className="mb-2 block text-sm font-medium text-[#343b60]"
+                className="mb-2 block text-sm font-medium text-[#2f3b46]"
               >
                 Nom du produit
               </label>
@@ -288,7 +288,7 @@ export default function ProductsPage() {
                 onChange={(event) =>
                   setForm({ ...form, name: event.target.value })
                 }
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] focus:border-[#6d5ef0]"
+                className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] focus:border-[#1f5f5b]"
                 required
               />
             </div>
@@ -296,7 +296,7 @@ export default function ProductsPage() {
             <div>
               <label
                 htmlFor="product-min-stock"
-                className="mb-2 block text-sm font-medium text-[#343b60]"
+                className="mb-2 block text-sm font-medium text-[#2f3b46]"
               >
                 Stock minimum
               </label>
@@ -309,7 +309,7 @@ export default function ProductsPage() {
                 onChange={(event) =>
                   setForm({ ...form, minStock: event.target.value })
                 }
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] focus:border-[#6d5ef0]"
+                className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] focus:border-[#1f5f5b]"
                 required
               />
             </div>
@@ -317,7 +317,7 @@ export default function ProductsPage() {
             <div>
               <label
                 htmlFor="product-category"
-                className="mb-2 block text-sm font-medium text-[#343b60]"
+                className="mb-2 block text-sm font-medium text-[#2f3b46]"
               >
                 Catégorie
               </label>
@@ -328,7 +328,7 @@ export default function ProductsPage() {
                   setForm({ ...form, categoryId: event.target.value })
                 }
                 disabled={categoriesLoading || categories.length === 0}
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] focus:border-[#6d5ef0] disabled:opacity-60"
+                className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] focus:border-[#1f5f5b] disabled:opacity-60"
                 required
               >
                 <option value="">Sélectionner une catégorie</option>
@@ -347,11 +347,11 @@ export default function ProductsPage() {
             </p>
           )}
 
-          <div className="mt-6 flex flex-wrap gap-3 border-t border-[#e9ebf5] pt-5">
+          <div className="mt-6 flex flex-wrap gap-3 border-t border-[#e6e8eb] pt-5">
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-[#6d5ef0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5b4ce0] disabled:opacity-50"
+              className="rounded-xl bg-[#1f5f5b] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5b4ce0] disabled:opacity-50"
             >
               {saving ? "Enregistrement..." : "Enregistrer"}
             </button>
@@ -359,7 +359,7 @@ export default function ProductsPage() {
             <button
               type="button"
               onClick={closeEdit}
-              className="rounded-xl border border-[#e9ebf5] px-5 py-2.5 text-sm font-medium text-[#343b60] hover:bg-[#f3f4fb]"
+              className="rounded-xl border border-[#e6e8eb] px-5 py-2.5 text-sm font-medium text-[#2f3b46] hover:bg-[#f6f7f8]"
             >
               Annuler
             </button>
@@ -369,7 +369,7 @@ export default function ProductsPage() {
       </RoleGate>
 
       {/* Recherche */}
-      <div className="mb-5 flex items-center gap-3 rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-[#6d5ef0] sm:max-w-md">
+      <div className="mb-5 flex items-center gap-3 rounded-xl border border-[#e6e8eb] bg-white px-4 py-3 shadow-sm focus-within:ring-2 focus-within:ring-[#1f5f5b] sm:max-w-md">
         <Search size={19} className="shrink-0 text-[#9298b4]" aria-hidden="true" />
         <input
           type="search"
@@ -380,7 +380,7 @@ export default function ProductsPage() {
           }}
           placeholder="Rechercher par référence ou nom..."
           aria-label="Rechercher un produit par référence ou par nom"
-          className="w-full bg-transparent text-sm text-[#0f1535] placeholder:text-[#9298b4]"
+          className="w-full bg-transparent text-sm text-[#17212b] placeholder:text-[#9298b4]"
         />
       </div>
 
@@ -407,12 +407,12 @@ export default function ProductsPage() {
       ) : null}
 
       {/* Tableau */}
-      <div className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-[#e6e8eb] bg-white shadow-sm">
         {isFetching && !isLoading ? (
           <p
             role="status"
             aria-live="polite"
-            className="border-b border-[#e9ebf5] bg-[#fafaff] px-6 py-2 text-xs text-[#6b7194]"
+            className="border-b border-[#e6e8eb] bg-[#fafaff] px-6 py-2 text-xs text-[#5f6b76]"
           >
             Mise à jour des produits...
           </p>
@@ -420,7 +420,7 @@ export default function ProductsPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px]">
             <thead className="bg-[#f8f8fd]">
-              <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
+              <tr className="border-b border-[#e6e8eb] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
                 <th className="px-6 py-4">Référence</th>
                 <th className="px-6 py-4">Produit</th>
                 <th className="px-6 py-4">Catégorie</th>
@@ -447,19 +447,19 @@ export default function ProductsPage() {
                     key={product.id}
                     className="border-b border-[#f0f1f8] last:border-0 hover:bg-[#fafaff]"
                   >
-                    <td className="px-6 py-4 text-sm font-medium text-[#6d5ef0]">
+                    <td className="px-6 py-4 text-sm font-medium text-[#1f5f5b]">
                       {product.reference}
                     </td>
 
-                    <td className="px-6 py-4 text-sm font-semibold text-[#0f1535]">
+                    <td className="px-6 py-4 text-sm font-semibold text-[#17212b]">
                       {product.name}
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-[#6b7194]">
+                    <td className="px-6 py-4 text-sm text-[#5f6b76]">
                       {product.category?.name ?? "—"}
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-[#343b60]">
+                    <td className="px-6 py-4 text-sm text-[#2f3b46]">
                       {product.minStock}
                     </td>
 
@@ -472,7 +472,7 @@ export default function ProductsPage() {
                               onClick={() => openEdit(product)}
                               title="Modifier"
                               aria-label={`Modifier ${product.name}`}
-                              className="rounded-lg p-2 text-[#6d5ef0] transition hover:bg-[#f0efff]"
+                              className="rounded-lg p-2 text-[#1f5f5b] transition hover:bg-[#f3f8f7]"
                             >
                               <Pencil size={17} aria-hidden="true" />
                             </button>
@@ -503,7 +503,7 @@ export default function ProductsPage() {
 
       {/* Pagination */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-[#6b7194]">
+        <p className="text-sm text-[#5f6b76]">
           {data?.total ?? 0} produit(s) au total
         </p>
 
@@ -512,21 +512,21 @@ export default function ProductsPage() {
             type="button"
             disabled={page <= 1}
             onClick={() => setPage((current) => current - 1)}
-            className="rounded-lg border border-[#e9ebf5] bg-white px-4 py-2 text-sm font-medium text-[#343b60] hover:bg-[#f8f8fd] disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-lg border border-[#e6e8eb] bg-white px-4 py-2 text-sm font-medium text-[#2f3b46] hover:bg-[#f8f8fd] disabled:cursor-not-allowed disabled:opacity-40"
           >
             Précédent
           </button>
 
-          <span className="text-sm text-[#6b7194]">
-            Page <strong className="text-[#0f1535]">{page}</strong> sur{" "}
-            <strong className="text-[#0f1535]">{totalPages}</strong>
+          <span className="text-sm text-[#5f6b76]">
+            Page <strong className="text-[#17212b]">{page}</strong> sur{" "}
+            <strong className="text-[#17212b]">{totalPages}</strong>
           </span>
 
           <button
             type="button"
             disabled={page >= totalPages}
             onClick={() => setPage((current) => current + 1)}
-            className="rounded-lg border border-[#e9ebf5] bg-white px-4 py-2 text-sm font-medium text-[#343b60] hover:bg-[#f8f8fd] disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-lg border border-[#e6e8eb] bg-white px-4 py-2 text-sm font-medium text-[#2f3b46] hover:bg-[#f8f8fd] disabled:cursor-not-allowed disabled:opacity-40"
           >
             Suivant
           </button>

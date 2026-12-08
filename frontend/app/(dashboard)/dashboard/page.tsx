@@ -109,7 +109,7 @@ function getMovementSign(movement: StockMovement): {
     return { sign: "−", tone: "text-red-700" };
   }
 
-  return { sign: "", tone: "text-[#6b7194]" };
+  return { sign: "", tone: "text-[#5f6b76]" };
 }
 
 export default function DashboardPage() {
@@ -284,11 +284,11 @@ export default function DashboardPage() {
     <div className="space-y-8">
       {/* En-tête */}
       <section>
-        <h1 className="text-2xl font-bold text-[#0f1535]">
+        <h1 className="text-2xl font-bold text-[#17212b]">
           Vue d&apos;ensemble
         </h1>
 
-        <p className="mt-2 text-sm text-[#6b7194]">
+        <p className="mt-2 text-sm text-[#5f6b76]">
           Retrouvez ici les principales informations de votre gestion de stock.
         </p>
       </section>
@@ -313,12 +313,12 @@ export default function DashboardPage() {
           {/* Alertes et produits sous le stock minimum */}
           <section className="grid gap-6 lg:grid-cols-2">
             {canViewAlerts && (
-              <div className="flex flex-col rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm">
-                <h2 className="font-semibold text-[#0f1535]">
+              <div className="flex flex-col rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm">
+                <h2 className="font-semibold text-[#17212b]">
                   Alertes à vérifier
                 </h2>
 
-                <p className="mt-4 text-3xl font-bold text-[#0f1535]">
+                <p className="mt-4 text-3xl font-bold text-[#17212b]">
                   {alertsLoading ? (
                     <span
                       className="block h-9 w-16 rounded bg-[#eef0f7] motion-safe:animate-pulse"
@@ -329,14 +329,14 @@ export default function DashboardPage() {
                   )}
                 </p>
 
-                <p className="mt-2 text-sm text-[#6b7194]">
+                <p className="mt-2 text-sm text-[#5f6b76]">
                   Mouvements détectés comme anormaux et en attente de
                   vérification.
                 </p>
 
                 <Link
                   href="/alerts?status=TO_VERIFY"
-                  className="mt-auto inline-flex w-fit items-center rounded-xl bg-[#6d5ef0] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#5b4de0]"
+                  className="mt-auto inline-flex w-fit items-center rounded-xl bg-[#1f5f5b] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#5b4de0]"
                 >
                   Voir les alertes
                 </Link>
@@ -344,12 +344,12 @@ export default function DashboardPage() {
             )}
 
             <div
-              className={`rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm ${
+              className={`rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm ${
                 canViewAlerts ? "" : "lg:col-span-2"
               }`}
             >
               <div className="flex items-center justify-between gap-3">
-                <h2 className="font-semibold text-[#0f1535]">
+                <h2 className="font-semibold text-[#17212b]">
                   Produits sous le stock minimum
                 </h2>
 
@@ -365,16 +365,16 @@ export default function DashboardPage() {
                   {[0, 1, 2].map((index) => (
                     <div
                       key={index}
-                      className="h-12 rounded-xl bg-[#f3f4fb] motion-safe:animate-pulse"
+                      className="h-12 rounded-xl bg-[#f6f7f8] motion-safe:animate-pulse"
                     />
                   ))}
                 </div>
               ) : lowStockProducts.length === 0 ? (
-                <p className="mt-4 text-sm text-[#9a9db5]">
+                <p className="mt-4 text-sm text-[#7b8792]">
                   Aucun produit sous le stock minimum.
                 </p>
               ) : (
-                <ul className="mt-4 divide-y divide-[#e9ebf5]">
+                <ul className="mt-4 divide-y divide-[#e6e8eb]">
                   {lowStockProducts.map((product) => (
                     <li key={product.id}>
                       <Link
@@ -382,10 +382,10 @@ export default function DashboardPage() {
                         className="flex flex-wrap items-center justify-between gap-3 py-3 hover:bg-[#fafaff]"
                       >
                         <div>
-                          <p className="text-sm font-semibold text-[#0f1535]">
+                          <p className="text-sm font-semibold text-[#17212b]">
                             {product.name}
                           </p>
-                          <p className="mt-1 text-xs text-[#9a9db5]">
+                          <p className="mt-1 text-xs text-[#7b8792]">
                             {product.warehouses.length > 0
                               ? product.warehouses.join(", ")
                               : "Aucun entrepôt"}
@@ -408,13 +408,13 @@ export default function DashboardPage() {
             {summaryCards.map((card) => (
               <div
                 key={card.title}
-                className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm"
+                className="rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm"
               >
-                <p className="text-sm font-medium text-[#6b7194]">
+                <p className="text-sm font-medium text-[#5f6b76]">
                   {card.title}
                 </p>
 
-                <p className="mt-5 text-3xl font-bold text-[#0f1535]">
+                <p className="mt-5 text-3xl font-bold text-[#17212b]">
                   {loading ? (
                     <span
                       className="block h-9 w-16 rounded bg-[#eef0f7] motion-safe:animate-pulse"
@@ -427,7 +427,7 @@ export default function DashboardPage() {
                   )}
                 </p>
 
-                <p className="mt-2 text-xs text-[#9a9db5]">
+                <p className="mt-2 text-xs text-[#7b8792]">
                   {card.description}
                 </p>
               </div>
@@ -442,13 +442,13 @@ export default function DashboardPage() {
           />
 
           {/* Mouvements récents */}
-          <section className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm">
+          <section className="rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className="font-semibold text-[#0f1535]">
+                <h2 className="font-semibold text-[#17212b]">
                   Mouvements récents
                 </h2>
-                <p className="mt-1 text-sm text-[#6b7194]">
+                <p className="mt-1 text-sm text-[#5f6b76]">
                   Les cinq derniers mouvements enregistrés.
                 </p>
               </div>
@@ -458,7 +458,7 @@ export default function DashboardPage() {
                 disabled={loading}
                 title="Actualiser les données"
                 aria-label="Actualiser les données"
-                className="rounded-xl p-2 text-[#6d5ef0] transition-colors hover:bg-[#eeedfc] disabled:opacity-50"
+                className="rounded-xl p-2 text-[#1f5f5b] transition-colors hover:bg-[#edf5f4] disabled:opacity-50"
               >
                 <RefreshCw
                   size={19}
@@ -474,18 +474,18 @@ export default function DashboardPage() {
                   {[0, 1, 2, 3, 4].map((index) => (
                     <div
                       key={index}
-                      className="h-14 rounded-xl bg-[#f3f4fb] motion-safe:animate-pulse"
+                      className="h-14 rounded-xl bg-[#f6f7f8] motion-safe:animate-pulse"
                     />
                   ))}
                 </div>
               ) : recentMovements.length === 0 ? (
-                <div className="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-[#e9ebf5] bg-[#fafaff]">
-                  <p className="text-sm text-[#9a9db5]">
+                <div className="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-[#e6e8eb] bg-[#fafaff]">
+                  <p className="text-sm text-[#7b8792]">
                     Aucun mouvement de stock enregistré.
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-[#e9ebf5]">
+                <div className="divide-y divide-[#e6e8eb]">
                   {recentMovements.map((movement) => {
                     const { sign, tone } = getMovementSign(movement);
 
@@ -496,12 +496,12 @@ export default function DashboardPage() {
                         className="flex flex-wrap items-center justify-between gap-3 py-4 hover:bg-[#fafaff]"
                       >
                         <div>
-                          <p className="text-sm font-semibold text-[#0f1535]">
+                          <p className="text-sm font-semibold text-[#17212b]">
                             {movement.product?.name ??
                               `Produit #${movement.id}`}
                           </p>
 
-                          <p className="mt-1 text-xs text-[#9a9db5]">
+                          <p className="mt-1 text-xs text-[#7b8792]">
                             {movement.warehouse?.name ??
                               "Entrepôt non renseigné"}
                             {" · "}

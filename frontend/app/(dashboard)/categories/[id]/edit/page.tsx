@@ -56,7 +56,7 @@ export default function EditCategoryPage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-lg">
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-8 shadow-sm">
+        <div className="rounded-2xl border border-[#e6e8eb] bg-white p-8 shadow-sm">
           <div className="h-6 w-40 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
           <p className="mt-4 text-sm text-[#9298b4]">Chargement de la catégorie…</p>
         </div>
@@ -67,19 +67,19 @@ export default function EditCategoryPage() {
   return (
     <div className="mx-auto max-w-lg">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+        <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
           Modifier la catégorie
         </h1>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm"
+        className="rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm"
       >
         <div>
           <label
             htmlFor="category-name"
-            className="mb-2 block text-sm font-medium text-[#343b60]"
+            className="mb-2 block text-sm font-medium text-[#2f3b46]"
           >
             Nom de la catégorie
           </label>
@@ -90,18 +90,18 @@ export default function EditCategoryPage() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={100}
-            className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
+            className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b]"
             placeholder="Nom de la catégorie"
           />
         </div>
 
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
 
-        <div className="mt-6 flex flex-wrap gap-3 border-t border-[#e9ebf5] pt-5">
+        <div className="mt-6 flex flex-wrap gap-3 border-t border-[#e6e8eb] pt-5">
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-[#6d5ef0] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5b4ce0] disabled:opacity-50"
+            className="rounded-xl bg-[#1f5f5b] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5b4ce0] disabled:opacity-50"
           >
             {saving ? "Enregistrement…" : "Enregistrer les modifications"}
           </button>
@@ -109,7 +109,7 @@ export default function EditCategoryPage() {
           <button
             type="button"
             onClick={() => router.push("/categories")}
-            className="rounded-xl border border-[#e9ebf5] px-5 py-2.5 text-sm font-medium text-[#343b60] transition hover:bg-[#f3f4fb]"
+            className="rounded-xl border border-[#e6e8eb] px-5 py-2.5 text-sm font-medium text-[#2f3b46] transition hover:bg-[#f6f7f8]"
           >
             Annuler
           </button>

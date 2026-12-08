@@ -174,7 +174,7 @@ export default function InventoryCountDetailsPage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl">
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-8 shadow-sm">
+        <div className="rounded-2xl border border-[#e6e8eb] bg-white p-8 shadow-sm">
           <div className="h-6 w-52 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
           <div className="mt-4 h-4 w-72 motion-safe:animate-pulse rounded bg-[#eef0f7]" />
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
@@ -246,7 +246,7 @@ export default function InventoryCountDetailsPage() {
     <div className="mx-auto max-w-6xl">
       <Link
         href="/inventory-counts"
-        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#6b7194] transition hover:text-[#6d5ef0]"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#5f6b76] transition hover:text-[#1f5f5b]"
       >
         ← Retour aux inventaires
       </Link>
@@ -254,11 +254,11 @@ export default function InventoryCountDetailsPage() {
       <div className="mb-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+            <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
               Inventaire
             </h1>
 
-            <p className="mt-2 text-sm text-[#6b7194]">
+            <p className="mt-2 text-sm text-[#5f6b76]">
               Vérifiez les quantités comptées, les écarts et les justifications
               pour {warehouseName}.
             </p>
@@ -278,25 +278,25 @@ export default function InventoryCountDetailsPage() {
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#9298b4]">
             Entrepôt
           </p>
-          <p className="mt-2 text-base font-semibold text-[#0f1535]">
+          <p className="mt-2 text-base font-semibold text-[#17212b]">
             {warehouseName}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#9298b4]">
             Produits comptés
           </p>
-          <p className="mt-2 text-base font-semibold text-[#0f1535]">
+          <p className="mt-2 text-base font-semibold text-[#17212b]">
             {count.lines.length}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#9298b4]">
             Écarts
           </p>
@@ -311,7 +311,7 @@ export default function InventoryCountDetailsPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#9298b4]">
             Écart net
           </p>
@@ -326,20 +326,20 @@ export default function InventoryCountDetailsPage() {
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#9298b4]">
             Créé le
           </p>
-          <p className="mt-2 text-base font-semibold text-[#0f1535]">
+          <p className="mt-2 text-base font-semibold text-[#17212b]">
             {formatDate(count.createdAt)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#9298b4]">
             Validé le
           </p>
-          <p className="mt-2 text-base font-semibold text-[#0f1535]">
+          <p className="mt-2 text-base font-semibold text-[#17212b]">
             {isValidated ? formatDate(count.validatedAt) : "Pas encore validé"}
           </p>
         </div>
@@ -383,13 +383,13 @@ export default function InventoryCountDetailsPage() {
 
       {!isValidated && (
         <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
-          <div className="mb-6 rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
+          <div className="mb-6 rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm">
           {confirming ? (
             <div>
-              <h2 className="text-sm font-semibold text-[#0f1535]">
+              <h2 className="text-sm font-semibold text-[#17212b]">
                 Confirmer la validation
               </h2>
-              <p className="mt-1 text-sm text-[#6b7194]">
+              <p className="mt-1 text-sm text-[#5f6b76]">
                 Cela validera l’inventaire et appliquera{" "}
                 {discrepancyLines.length === 1
                   ? "1 correction de stock"
@@ -401,7 +401,7 @@ export default function InventoryCountDetailsPage() {
                 <button
                   type="button"
                   disabled={validating || missingJustifications.length > 0}
-                  className="rounded-xl bg-[#6d5ef0] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-xl bg-[#1f5f5b] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
                   onClick={() => {
                     void confirmValidation();
                   }}
@@ -412,7 +412,7 @@ export default function InventoryCountDetailsPage() {
                 <button
                   type="button"
                   disabled={validating}
-                  className="rounded-xl border border-[#e9ebf5] px-5 py-2.5 text-sm font-medium text-[#343b60] transition hover:bg-[#f3f4fb] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-xl border border-[#e6e8eb] px-5 py-2.5 text-sm font-medium text-[#2f3b46] transition hover:bg-[#f6f7f8] disabled:cursor-not-allowed disabled:opacity-50"
                   onClick={() => setConfirming(false)}
                 >
                   Annuler
@@ -422,10 +422,10 @@ export default function InventoryCountDetailsPage() {
           ) : (
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-[#0f1535]">
+                <h2 className="text-sm font-semibold text-[#17212b]">
                   Prêt à valider ?
                 </h2>
-                <p className="mt-1 text-sm text-[#6b7194]">
+                <p className="mt-1 text-sm text-[#5f6b76]">
                   Vérifiez chaque ligne et sa justification avant d’appliquer les
                   corrections de stock.
                 </p>
@@ -436,7 +436,7 @@ export default function InventoryCountDetailsPage() {
                 disabled={
                   validating || missingJustifications.length > 0
                 }
-                className="rounded-xl bg-[#6d5ef0] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-xl bg-[#1f5f5b] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={() => {
                   setActionError("");
                   setActionSuccess("");
@@ -451,12 +451,12 @@ export default function InventoryCountDetailsPage() {
         </RoleGate>
       )}
 
-      <div className="mb-6 overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
-        <div className="border-b border-[#e9ebf5] px-6 py-5">
-          <h2 className="text-lg font-semibold text-[#0f1535]">
+      <div className="mb-6 overflow-hidden rounded-2xl border border-[#e6e8eb] bg-white shadow-sm">
+        <div className="border-b border-[#e6e8eb] px-6 py-5">
+          <h2 className="text-lg font-semibold text-[#17212b]">
             Lignes d’inventaire
           </h2>
-          <p className="mt-1 text-sm text-[#6b7194]">
+          <p className="mt-1 text-sm text-[#5f6b76]">
             Produits et quantités enregistrés lors de l’inventaire.
           </p>
         </div>
@@ -470,12 +470,12 @@ export default function InventoryCountDetailsPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
-        <div className="border-b border-[#e9ebf5] px-6 py-5">
-          <h2 className="text-lg font-semibold text-[#0f1535]">
+      <div className="overflow-hidden rounded-2xl border border-[#e6e8eb] bg-white shadow-sm">
+        <div className="border-b border-[#e6e8eb] px-6 py-5">
+          <h2 className="text-lg font-semibold text-[#17212b]">
             Rapport des écarts
           </h2>
-          <p className="mt-1 text-sm text-[#6b7194]">
+          <p className="mt-1 text-sm text-[#5f6b76]">
             Différences entre le stock théorique et le stock compté.
           </p>
         </div>

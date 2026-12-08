@@ -65,7 +65,7 @@ function differenceClass(difference: number): string {
     return "text-red-600";
   }
 
-  return "text-[#6b7194]";
+  return "text-[#5f6b76]";
 }
 
 function formatDifference(difference: number): string {
@@ -84,7 +84,7 @@ export default function InventoryCountLines({
   if (lines.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-[#d9dcef] bg-[#fafaff] p-8 text-center">
-        <p className="text-sm text-[#6b7194]">
+        <p className="text-sm text-[#5f6b76]">
           Aucun produit n’a été enregistré pour cet inventaire.
         </p>
       </div>
@@ -169,15 +169,15 @@ function LineItem({
   }
 
   const inputClass =
-    "w-full rounded-xl border border-[#e9ebf5] bg-white px-3 py-2 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] disabled:cursor-not-allowed disabled:opacity-60";
+    "w-full rounded-xl border border-[#e6e8eb] bg-white px-3 py-2 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] transition placeholder:text-[#9298b4] focus:border-[#1f5f5b] disabled:cursor-not-allowed disabled:opacity-60";
 
   const reference = productReference(line);
 
   return (
-    <div className="rounded-xl border border-[#e9ebf5] bg-[#fafaff] p-4">
+    <div className="rounded-xl border border-[#e6e8eb] bg-[#fafaff] p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold text-[#0f1535]">
+          <p className="text-sm font-semibold text-[#17212b]">
             {productLabel(line)}
           </p>
           {reference && (
@@ -186,15 +186,15 @@ function LineItem({
         </div>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-          <p className="text-[#6b7194]">
+          <p className="text-[#5f6b76]">
             Théorique :{" "}
-            <span className="font-medium text-[#343b60]">
+            <span className="font-medium text-[#2f3b46]">
               {line.systemQty}
             </span>
           </p>
-          <p className="text-[#6b7194]">
+          <p className="text-[#5f6b76]">
             Compté :{" "}
-            <span className="font-medium text-[#343b60]">
+            <span className="font-medium text-[#2f3b46]">
               {line.countedQty ?? "Non compté"}
             </span>
           </p>
@@ -246,7 +246,7 @@ function LineItem({
             <button
               type="button"
               disabled={saving}
-              className="rounded-xl bg-[#6d5ef0] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-xl bg-[#1f5f5b] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
               onClick={() => {
                 void save();
               }}
@@ -276,16 +276,16 @@ function LineItem({
 
 function ReadOnlyValues({ line }: { line: InventoryCountLine }) {
   return (
-    <div className="mt-3 grid gap-2 rounded-lg border border-[#e9ebf5] bg-white p-3 text-sm sm:grid-cols-2">
-      <p className="text-[#6b7194]">
+    <div className="mt-3 grid gap-2 rounded-lg border border-[#e6e8eb] bg-white p-3 text-sm sm:grid-cols-2">
+      <p className="text-[#5f6b76]">
         Quantité comptée :{" "}
-        <span className="font-medium text-[#343b60]">
+        <span className="font-medium text-[#2f3b46]">
           {line.countedQty ?? "Non compté"}
         </span>
       </p>
-      <p className="text-[#6b7194]">
+      <p className="text-[#5f6b76]">
         Justification :{" "}
-        <span className="font-medium text-[#343b60]">
+        <span className="font-medium text-[#2f3b46]">
           {line.justification || "—"}
         </span>
       </p>

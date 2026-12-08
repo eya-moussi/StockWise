@@ -173,18 +173,18 @@ export default function LocationsPage() {
     <div className="mx-auto max-w-5xl">
       <Link
         href="/warehouses"
-        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#6b7194] transition hover:text-[#6d5ef0]"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#5f6b76] transition hover:text-[#1f5f5b]"
       >
         <ArrowLeft size={17} />
         Retour aux entrepôts
       </Link>
 
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+        <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
           Emplacements
         </h1>
 
-        <p className="mt-2 text-sm text-[#6b7194]">
+        <p className="mt-2 text-sm text-[#5f6b76]">
           {warehouse
             ? `Gérez les emplacements de stockage de l'entrepôt « ${warehouse.name} ».`
             : "Gérez les emplacements de stockage de cet entrepôt."}
@@ -195,16 +195,16 @@ export default function LocationsPage() {
       <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
         <form
           onSubmit={handleSubmit}
-          className="mb-6 rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm"
+          className="mb-6 rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm"
         >
           <div className="mb-5 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-[#0f1535]">
+              <h2 className="text-lg font-semibold text-[#17212b]">
                 {editingLocation
                   ? "Modifier l'emplacement"
                   : "Ajouter un emplacement"}
               </h2>
-              <p className="mt-1 text-sm text-[#6b7194]">
+              <p className="mt-1 text-sm text-[#5f6b76]">
                 Le code doit être unique au sein de l&apos;entrepôt.
               </p>
             </div>
@@ -214,7 +214,7 @@ export default function LocationsPage() {
                 type="button"
                 onClick={resetForm}
                 aria-label="Annuler la modification"
-                className="rounded-lg p-2 text-[#6b7194] hover:bg-[#f3f4fb]"
+                className="rounded-lg p-2 text-[#5f6b76] hover:bg-[#f6f7f8]"
               >
                 <X size={20} aria-hidden="true" />
               </button>
@@ -225,7 +225,7 @@ export default function LocationsPage() {
             <div>
               <label
                 htmlFor="location-code"
-                className="mb-2 block text-sm font-medium text-[#343b60]"
+                className="mb-2 block text-sm font-medium text-[#2f3b46]"
               >
                 Code *
               </label>
@@ -237,7 +237,7 @@ export default function LocationsPage() {
                 }
                 placeholder="Ex. : A-01"
                 maxLength={30}
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
+                className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b]"
                 required
               />
             </div>
@@ -245,7 +245,7 @@ export default function LocationsPage() {
             <div>
               <label
                 htmlFor="location-name"
-                className="mb-2 block text-sm font-medium text-[#343b60]"
+                className="mb-2 block text-sm font-medium text-[#2f3b46]"
               >
                 Nom *
               </label>
@@ -257,7 +257,7 @@ export default function LocationsPage() {
                 }
                 placeholder="Ex. : Allée A - Rangée 01"
                 maxLength={100}
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
+                className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b]"
                 required
               />
             </div>
@@ -265,7 +265,7 @@ export default function LocationsPage() {
             <div className="sm:col-span-2">
               <label
                 htmlFor="location-description"
-                className="mb-2 block text-sm font-medium text-[#343b60]"
+                className="mb-2 block text-sm font-medium text-[#2f3b46]"
               >
                 Description (facultative)
               </label>
@@ -278,7 +278,7 @@ export default function LocationsPage() {
                 placeholder="Précisions sur cet emplacement..."
                 maxLength={500}
                 rows={2}
-                className="w-full resize-y rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
+                className="w-full resize-y rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b]"
               />
             </div>
           </div>
@@ -292,11 +292,11 @@ export default function LocationsPage() {
             </p>
           )}
 
-          <div className="mt-5 flex flex-wrap gap-3 border-t border-[#e9ebf5] pt-5">
+          <div className="mt-5 flex flex-wrap gap-3 border-t border-[#e6e8eb] pt-5">
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#6d5ef0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5b4ce0] disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#1f5f5b] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5b4ce0] disabled:opacity-50"
             >
               <Plus size={16} />
               {saving
@@ -310,7 +310,7 @@ export default function LocationsPage() {
               <button
                 type="button"
                 onClick={resetForm}
-                className="rounded-xl border border-[#e9ebf5] px-5 py-2.5 text-sm font-medium text-[#343b60] hover:bg-[#f3f4fb]"
+                className="rounded-xl border border-[#e6e8eb] px-5 py-2.5 text-sm font-medium text-[#2f3b46] hover:bg-[#f6f7f8]"
               >
                 Annuler
               </button>
@@ -331,14 +331,14 @@ export default function LocationsPage() {
       {/* Liste */}
       {isLoading ? (
         <div
-          className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm"
+          className="overflow-hidden rounded-2xl border border-[#e6e8eb] bg-white shadow-sm"
           role="status"
           aria-label="Chargement des emplacements"
         >
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px]">
               <thead className="bg-[#f8f8fd]">
-                <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
+                <tr className="border-b border-[#e6e8eb] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
                   <th className="px-6 py-4">ID</th>
                   <th className="px-6 py-4">Code</th>
                   <th className="px-6 py-4">Nom</th>
@@ -371,21 +371,21 @@ export default function LocationsPage() {
         </div>
       ) : locations.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#d9dcef] bg-white p-12 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#f0efff] text-[#6d5ef0]">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#f3f8f7] text-[#1f5f5b]">
             <MapPin size={22} />
           </div>
-          <h2 className="text-base font-semibold text-[#0f1535]">
+          <h2 className="text-base font-semibold text-[#17212b]">
             Aucun emplacement
           </h2>
-          <p className="mt-2 text-sm text-[#6b7194]">
+          <p className="mt-2 text-sm text-[#5f6b76]">
             Cet entrepôt ne possède pas encore d&apos;emplacement enregistré.
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#e9ebf5] px-6 py-4">
+        <div className="overflow-hidden rounded-2xl border border-[#e6e8eb] bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-[#e6e8eb] px-6 py-4">
             <div>
-              <h2 className="text-sm font-semibold text-[#0f1535]">
+              <h2 className="text-sm font-semibold text-[#17212b]">
                 Emplacements de stockage
               </h2>
               <p className="mt-1 text-xs text-[#9298b4]">
@@ -397,7 +397,7 @@ export default function LocationsPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px]">
               <thead className="bg-[#f8f8fd]">
-                <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
+                <tr className="border-b border-[#e6e8eb] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
                   <th className="px-6 py-4">ID</th>
                   <th className="px-6 py-4">Code</th>
                   <th className="px-6 py-4">Nom</th>
@@ -419,16 +419,16 @@ export default function LocationsPage() {
                     </td>
 
                     <td className="px-6 py-4">
-                      <span className="inline-flex rounded-md bg-[#f0efff] px-2.5 py-1 font-mono text-xs font-semibold text-[#6d5ef0]">
+                      <span className="inline-flex rounded-md bg-[#f3f8f7] px-2.5 py-1 font-mono text-xs font-semibold text-[#1f5f5b]">
                         {location.code}
                       </span>
                     </td>
 
-                    <td className="px-6 py-4 text-sm font-semibold text-[#0f1535]">
+                    <td className="px-6 py-4 text-sm font-semibold text-[#17212b]">
                       {location.name}
                     </td>
 
-                    <td className="px-6 py-4 text-sm text-[#6b7194]">
+                    <td className="px-6 py-4 text-sm text-[#5f6b76]">
                       {location.description || (
                         <span className="text-[#9298b4]">
                           Aucune description
@@ -445,7 +445,7 @@ export default function LocationsPage() {
                               onClick={() => openEdit(location)}
                               title="Modifier"
                               aria-label={`Modifier l'emplacement ${location.code}`}
-                              className="rounded-lg p-2 text-[#6d5ef0] transition hover:bg-[#f0efff]"
+                              className="rounded-lg p-2 text-[#1f5f5b] transition hover:bg-[#f3f8f7]"
                             >
                               <Pencil size={17} aria-hidden="true" />
                             </button>

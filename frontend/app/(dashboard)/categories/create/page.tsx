@@ -50,34 +50,34 @@ export default function CreateCategoryPage() {
     <div className="mx-auto max-w-3xl">
       <Link
         href="/categories"
-        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#6b7194] transition hover:text-[#6d5ef0]"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#5f6b76] transition hover:text-[#1f5f5b]"
       >
         <ArrowLeft size={17} />
         Retour aux catégories
       </Link>
 
       <div className="mb-7">
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#f0efff] text-[#6d5ef0]">
+        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#f3f8f7] text-[#1f5f5b]">
           <Tags size={24} />
         </div>
 
-        <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+        <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
           Ajouter une catégorie
         </h1>
 
-        <p className="mt-2 text-sm text-[#6b7194]">
+        <p className="mt-2 text-sm text-[#5f6b76]">
           Créez une catégorie pour organiser vos produits.
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm sm:p-8"
+        className="rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm sm:p-8"
       >
         <div>
           <label
             htmlFor="categoryName"
-            className="mb-2 block text-sm font-medium text-[#343b60]"
+            className="mb-2 block text-sm font-medium text-[#2f3b46]"
           >
             Nom de la catégorie
           </label>
@@ -88,7 +88,7 @@ export default function CreateCategoryPage() {
             onChange={(event) => setName(event.target.value)}
             placeholder="Ex. Informatique"
             maxLength={100}
-            className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]"
+            className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] transition focus:border-[#1f5f5b]"
             required
           />
         </div>
@@ -99,10 +99,10 @@ export default function CreateCategoryPage() {
           </p>
         )}
 
-        <div className="mt-8 flex flex-wrap justify-end gap-3 border-t border-[#e9ebf5] pt-6">
+        <div className="mt-8 flex flex-wrap justify-end gap-3 border-t border-[#e6e8eb] pt-6">
           <Link
             href="/categories"
-            className="rounded-xl border border-[#e9ebf5] px-5 py-3 text-sm font-medium text-[#343b60] transition hover:bg-[#f8f8fd]"
+            className="rounded-xl border border-[#e6e8eb] px-5 py-3 text-sm font-medium text-[#2f3b46] transition hover:bg-[#f8f8fd]"
           >
             Annuler
           </Link>
@@ -110,7 +110,7 @@ export default function CreateCategoryPage() {
           <button
             type="submit"
             disabled={saving || !name.trim()}
-            className="rounded-xl bg-[#6d5ef0] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl bg-[#1f5f5b] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Création..." : "Créer la catégorie"}
           </button>

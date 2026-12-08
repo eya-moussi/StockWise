@@ -131,24 +131,24 @@ export default function TransferStockPage() {
     <div className="mx-auto max-w-4xl">
       <Link
         href="/stock-movements"
-        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#6b7194] transition hover:text-[#6d5ef0]"
+        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-[#5f6b76] transition hover:text-[#1f5f5b]"
       >
         <ArrowLeft size={17} />
         Retour à l&apos;historique
       </Link>
 
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+        <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
           Transfert de stock
         </h1>
-        <p className="mt-2 text-sm text-[#6b7194]">
+        <p className="mt-2 text-sm text-[#5f6b76]">
           Déplacez une quantité de produits d&apos;un entrepôt vers un autre.
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm sm:p-8"
+        className="rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm sm:p-8"
       >
         <div className="mb-7 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
           <span className="rounded-lg bg-blue-100 p-2 text-blue-700">
@@ -168,7 +168,7 @@ export default function TransferStockPage() {
           <div className="sm:col-span-2">
             <label
               htmlFor="transfer-product"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Produit *
             </label>
@@ -191,7 +191,7 @@ export default function TransferStockPage() {
                 }
               }}
               disabled={productsLoading}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b] disabled:opacity-60"
               required
             >
               <option value="">
@@ -217,7 +217,7 @@ export default function TransferStockPage() {
           <div>
             <label
               htmlFor="transfer-from-warehouse"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Entrepôt source *
             </label>
@@ -243,7 +243,7 @@ export default function TransferStockPage() {
                 }
               }}
               disabled={warehousesLoading}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b] disabled:opacity-60"
               required
             >
               <option value="">
@@ -269,7 +269,7 @@ export default function TransferStockPage() {
           <div>
             <label
               htmlFor="transfer-to-warehouse"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Entrepôt destination *
             </label>
@@ -278,7 +278,7 @@ export default function TransferStockPage() {
               value={toWarehouseId}
               onChange={(event) => setToWarehouseId(event.target.value)}
               disabled={warehousesLoading}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b] disabled:opacity-60"
               required
             >
               <option value="">
@@ -297,7 +297,7 @@ export default function TransferStockPage() {
           <div>
             <label
               htmlFor="transfer-quantity"
-              className="mb-2 block text-sm font-medium text-[#343b60]"
+              className="mb-2 block text-sm font-medium text-[#2f3b46]"
             >
               Quantité *
             </label>
@@ -308,7 +308,7 @@ export default function TransferStockPage() {
               step="1"
               value={quantity}
               onChange={(event) => setQuantity(event.target.value)}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b]"
               required
             />
           </div>
@@ -323,18 +323,18 @@ export default function TransferStockPage() {
           </p>
         )}
 
-        <div className="mt-8 flex flex-wrap gap-3 border-t border-[#e9ebf5] pt-6">
+        <div className="mt-8 flex flex-wrap gap-3 border-t border-[#e6e8eb] pt-6">
           <button
             type="submit"
             disabled={mutation.isPending}
-            className="rounded-xl bg-[#6d5ef0] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl bg-[#1f5f5b] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {mutation.isPending ? "Transfert en cours..." : "Confirmer le transfert"}
           </button>
 
           <Link
             href="/stock-movements"
-            className="rounded-xl border border-[#e9ebf5] px-6 py-3 text-sm font-medium text-[#343b60] transition hover:bg-[#f3f4fb]"
+            className="rounded-xl border border-[#e6e8eb] px-6 py-3 text-sm font-medium text-[#2f3b46] transition hover:bg-[#f6f7f8]"
           >
             Annuler
           </Link>

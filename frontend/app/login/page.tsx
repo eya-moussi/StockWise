@@ -62,7 +62,7 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#f3f4fb] text-[#202033]">
+    <main className="min-h-screen bg-[#f6f7f8] text-[#1f2933]">
       <div className="relative mx-auto flex min-h-screen max-w-[1500px]">
 
         {/* LEFT SIDE */}
@@ -70,7 +70,7 @@ export default function LoginPage() {
 
           {/* Logo */}
           <div className="relative z-10 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#6d5ef0] shadow-lg">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1f5f5b] shadow-lg">
               <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M3 21V8.5L12 3L21 8.5V21"
@@ -141,7 +141,7 @@ export default function LoginPage() {
 
                 {/* Left wall */}
                 <div className="absolute bottom-0 left-0 top-9 w-[24%] border-r border-[#e9e9f1] bg-[#f7f7fc]">
-                  <div className="absolute left-5 top-8 h-24 w-[3px] rounded-full bg-[#6d5ef0]/50" />
+                  <div className="absolute left-5 top-8 h-24 w-[3px] rounded-full bg-[#1f5f5b]/50" />
 
                   <div className="absolute left-10 right-5 top-8 space-y-3">
                     <div className="h-2 rounded bg-[#dedeea]" />
@@ -168,7 +168,7 @@ export default function LoginPage() {
                     <div className="absolute bottom-0 left-1 h-full w-[2px] bg-[#d5d5e2]" />
                     <div className="absolute bottom-0 right-1 h-full w-[2px] bg-[#d5d5e2]" />
 
-                    <div className="absolute bottom-[49px] left-3 h-7 w-9 rounded-sm border border-[#e2d8ff] bg-[#e8e1ff]" />
+                    <div className="absolute bottom-[49px] left-3 h-7 w-9 rounded-sm border border-[#e2d8ff] bg-[#e6efee]" />
                     <div className="absolute bottom-[49px] left-14 h-7 w-7 rounded-sm border border-[#d1eee0] bg-[#e0f5eb]" />
                     <div className="absolute bottom-[91px] left-4 h-7 w-6 rounded-sm bg-[#e2eaff]" />
                     <div className="absolute bottom-[91px] left-11 h-7 w-10 rounded-sm bg-[#fff0d6]" />
@@ -192,12 +192,12 @@ export default function LoginPage() {
 
                   {/* Loading door */}
                   <div className="absolute bottom-0 right-[6%] h-[150px] w-[25%] border-x border-t border-[#e0e0ec] bg-[#f6f6fc]">
-                    <div className="absolute inset-x-3 top-3 h-[2px] bg-[#e3e3ed]" />
-                    <div className="absolute inset-x-3 top-9 h-[2px] bg-[#e3e3ed]" />
-                    <div className="absolute inset-x-3 top-[63px] h-[2px] bg-[#e3e3ed]" />
-                    <div className="absolute inset-x-3 top-[87px] h-[2px] bg-[#e3e3ed]" />
-                    <div className="absolute bottom-0 left-1/2 top-0 w-px -translate-x-1/2 bg-[#e3e3ed]" />
-                    <div className="absolute bottom-0 left-1/2 h-1 w-12 -translate-x-1/2 rounded-t bg-[#6d5ef0]/40" />
+                    <div className="absolute inset-x-3 top-3 h-[2px] bg-[#d9dee3]" />
+                    <div className="absolute inset-x-3 top-9 h-[2px] bg-[#d9dee3]" />
+                    <div className="absolute inset-x-3 top-[63px] h-[2px] bg-[#d9dee3]" />
+                    <div className="absolute inset-x-3 top-[87px] h-[2px] bg-[#d9dee3]" />
+                    <div className="absolute bottom-0 left-1/2 top-0 w-px -translate-x-1/2 bg-[#d9dee3]" />
+                    <div className="absolute bottom-0 left-1/2 h-1 w-12 -translate-x-1/2 rounded-t bg-[#1f5f5b]/40" />
                   </div>
 
                   {/* Floor */}
@@ -220,7 +220,7 @@ export default function LoginPage() {
 
             {/* Mobile logo */}
             <div className="mb-12 flex items-center gap-3 lg:hidden">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#6d5ef0] shadow-lg">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1f5f5b] shadow-lg">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
                   <path
                     d="M3 21V8.5L12 3L21 8.5V21"
@@ -256,11 +256,11 @@ export default function LoginPage() {
 
             {/* Heading */}
             <div className="mb-9">
-              <h2 className="text-3xl font-bold tracking-[-0.035em] text-[#202033] sm:text-[36px]">
+              <h2 className="text-3xl font-bold tracking-[-0.035em] text-[#1f2933] sm:text-[36px]">
                 Connexion à StockWise
               </h2>
 
-              <p className="mt-3 text-sm leading-6 text-[#89899e]">
+              <p className="mt-3 text-sm leading-6 text-[#6b7783]">
                 Connectez-vous pour accéder à votre espace de gestion des stocks.
               </p>
             </div>
@@ -272,7 +272,7 @@ export default function LoginPage() {
               <div>
                 <label
                   htmlFor="email"
-                  className="mb-2.5 block text-sm font-medium text-[#66667d]"
+                  className="mb-2.5 block text-sm font-medium text-[#52606d]"
                 >
                   Adresse e-mail
                 </label>
@@ -284,7 +284,7 @@ export default function LoginPage() {
                       height="17"
                       viewBox="0 0 24 24"
                       fill="none"
-                      className="text-[#aaaabc] transition-colors group-focus-within:text-[#6d5ef0]"
+                      className="text-[#8a959f] transition-colors group-focus-within:text-[#1f5f5b]"
                     >
                       <path
                         d="M4 6H20V18H4V6Z"
@@ -314,7 +314,7 @@ export default function LoginPage() {
                     placeholder="vous@entreprise.com"
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? "login-error" : undefined}
-                    className="h-14 w-full rounded-xl border border-[#e3e3ed] bg-white pl-12 pr-4 text-sm text-[#25253b] transition-colors placeholder:text-[#b7b7c7] hover:border-[#c9c5ed] focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
+                    className="h-14 w-full rounded-xl border border-[#d9dee3] bg-white pl-12 pr-4 text-sm text-[#1f2933] transition-colors placeholder:text-[#9aa5b1] hover:border-[#bfd3d1] focus:border-[#1f5f5b] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b]"
                   />
                 </div>
               </div>
@@ -323,7 +323,7 @@ export default function LoginPage() {
               <div>
                 <label
                   htmlFor="password"
-                  className="mb-2.5 block text-sm font-medium text-[#66667d]"
+                  className="mb-2.5 block text-sm font-medium text-[#52606d]"
                 >
                   Mot de passe
                 </label>
@@ -335,7 +335,7 @@ export default function LoginPage() {
                       height="17"
                       viewBox="0 0 24 24"
                       fill="none"
-                      className="text-[#aaaabc] transition-colors group-focus-within:text-[#6d5ef0]"
+                      className="text-[#8a959f] transition-colors group-focus-within:text-[#1f5f5b]"
                     >
                       <rect
                         x="5"
@@ -367,14 +367,14 @@ export default function LoginPage() {
                     placeholder="Votre mot de passe"
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? "login-error" : undefined}
-                    className="h-14 w-full rounded-xl border border-[#e3e3ed] bg-white pl-12 pr-12 text-sm text-[#25253b] transition-colors placeholder:text-[#b7b7c7] hover:border-[#c9c5ed] focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
+                    className="h-14 w-full rounded-xl border border-[#d9dee3] bg-white pl-12 pr-12 text-sm text-[#1f2933] transition-colors placeholder:text-[#9aa5b1] hover:border-[#bfd3d1] focus:border-[#1f5f5b] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b]"
                   />
 
                   {/* Show / hide password */}
                   <button
                     type="button"
                     onClick={() => setShowPassword((value) => !value)}
-                    className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-[#aaaabc] transition-colors hover:text-[#6d5ef0]"
+                    className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-[#8a959f] transition-colors hover:text-[#1f5f5b]"
                     aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                   >
                     {showPassword ? (
@@ -457,7 +457,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="group relative mt-2 flex h-14 w-full items-center justify-center overflow-hidden rounded-xl bg-[#6d5ef0] text-sm font-semibold text-white shadow-lg transition-colors hover:bg-[#5b4be0] disabled:cursor-not-allowed disabled:opacity-60"
+                className="group relative mt-2 flex h-14 w-full items-center justify-center overflow-hidden rounded-xl bg-[#1f5f5b] text-sm font-semibold text-white shadow-lg transition-colors hover:bg-[#184c49] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <span className="relative flex items-center gap-3">

@@ -143,27 +143,27 @@ export default function AlertsPage() {
   }
 
   const fieldClass =
-    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-3 py-2.5 text-sm text-[#0f1535] transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0]";
+    "w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-3 py-2.5 text-sm text-[#17212b] transition placeholder:text-[#9298b4] focus:border-[#1f5f5b] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b]";
 
   return (
     <div className="mx-auto max-w-7xl">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+        <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
           Alertes d&apos;anomalies
         </h1>
 
-        <p className="mt-2 text-sm text-[#6b7194]">
+        <p className="mt-2 text-sm text-[#5f6b76]">
           Mouvements signalés par le modèle, avec leur score et l&apos;historique
           du produit concerné.
         </p>
       </div>
 
-      <div className="mb-6 rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
+      <div className="mb-6 rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <div>
             <label
               htmlFor="alert-filter-status"
-              className="mb-1.5 block text-sm text-[#343b60]"
+              className="mb-1.5 block text-sm text-[#2f3b46]"
             >
               Statut
             </label>
@@ -186,7 +186,7 @@ export default function AlertsPage() {
           <div>
             <label
               htmlFor="alert-filter-product-id"
-              className="mb-1.5 block text-sm text-[#343b60]"
+              className="mb-1.5 block text-sm text-[#2f3b46]"
             >
               Produit
             </label>
@@ -211,7 +211,7 @@ export default function AlertsPage() {
           <div>
             <label
               htmlFor="alert-filter-from"
-              className="mb-1.5 block text-sm text-[#343b60]"
+              className="mb-1.5 block text-sm text-[#2f3b46]"
             >
               Depuis
             </label>
@@ -230,7 +230,7 @@ export default function AlertsPage() {
           <div>
             <label
               htmlFor="alert-filter-to"
-              className="mb-1.5 block text-sm text-[#343b60]"
+              className="mb-1.5 block text-sm text-[#2f3b46]"
             >
               Jusqu&apos;au
             </label>
@@ -250,7 +250,7 @@ export default function AlertsPage() {
         <div className="mt-5">
           <button
             onClick={clearFilters}
-            className="rounded-xl border border-[#e9ebf5] px-4 py-2.5 text-sm font-medium text-[#343b60] transition hover:bg-[#f3f4fb]"
+            className="rounded-xl border border-[#e6e8eb] px-4 py-2.5 text-sm font-medium text-[#2f3b46] transition hover:bg-[#f6f7f8]"
           >
             Effacer les filtres
           </button>
@@ -262,7 +262,7 @@ export default function AlertsPage() {
           {Array.from({ length: 5 }, (_, index) => (
             <article
               key={index}
-              className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm"
+              className="rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm"
             >
               <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -275,7 +275,7 @@ export default function AlertsPage() {
                   <div className="mt-2 h-3 w-56 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
                 </div>
 
-                <div className="rounded-xl bg-[#f7f8fd] px-4 py-3">
+                <div className="rounded-xl bg-[#fbfbfa] px-4 py-3">
                   <div className="h-5 w-36 rounded bg-[#eef0f7] motion-safe:animate-pulse" />
                 </div>
               </div>
@@ -289,7 +289,7 @@ export default function AlertsPage() {
                 ))}
               </div>
 
-              <div className="mt-5 h-11 rounded-xl border border-[#e9ebf5]" />
+              <div className="mt-5 h-11 rounded-xl border border-[#e6e8eb]" />
             </article>
           ))}
           <span className="sr-only">Chargement des alertes...</span>
@@ -314,14 +314,14 @@ export default function AlertsPage() {
       ) : alerts.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#d9dcef] bg-white p-12 text-center">
           <CheckCircle2 size={32} className="mx-auto mb-3 text-[#9298b4]" />
-          <p className="text-sm text-[#6b7194]">Aucune alerte trouvée.</p>
+          <p className="text-sm text-[#5f6b76]">Aucune alerte trouvée.</p>
         </div>
       ) : (
         <div className="space-y-5">
           {paginatedAlerts.map((alert: Alert) => (
             <article
               key={alert.id}
-              className="rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm"
+              className="rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm"
             >
               <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -338,25 +338,25 @@ export default function AlertsPage() {
                     </span>
                   </div>
 
-                  <h2 className="text-lg font-semibold text-[#0f1535]">
+                  <h2 className="text-lg font-semibold text-[#17212b]">
                     {alert.movement.product.name} —{" "}
                     {getMovementLabel(alert.movement.type)} de {alert.movement.quantity}
                   </h2>
 
-                  <p className="mt-1 text-sm text-[#6b7194]">
+                  <p className="mt-1 text-sm text-[#5f6b76]">
                     {alert.movement.warehouse.name} · Détectée le{" "}
                     {formatDate(alert.createdAt)}
                   </p>
                 </div>
 
-                <div className="rounded-xl bg-[#f7f8fd] px-4 py-3 text-right">
-                  <p className="text-lg font-bold text-[#0f1535]">
+                <div className="rounded-xl bg-[#fbfbfa] px-4 py-3 text-right">
+                  <p className="text-lg font-bold text-[#17212b]">
                     Score {formatScore(alert.score)} (seuil {formatScore(alert.threshold)})
                   </p>
                 </div>
               </div>
 
-              <div className="grid gap-4 text-sm text-[#343b60] md:grid-cols-3">
+              <div className="grid gap-4 text-sm text-[#2f3b46] md:grid-cols-3">
                 <div>
                   <p className="text-xs text-[#9298b4]">Produit</p>
                   <p className="font-medium">
@@ -379,20 +379,20 @@ export default function AlertsPage() {
               </div>
 
               {alert.comment ? (
-                <div className="mt-4 rounded-xl bg-[#fafaff] p-4 text-sm text-[#343b60]">
+                <div className="mt-4 rounded-xl bg-[#fafaff] p-4 text-sm text-[#2f3b46]">
                   <p className="mb-1 text-xs text-[#9298b4]">Commentaire</p>
                   {alert.comment}
                 </div>
               ) : null}
 
-              <details className="mt-5 rounded-xl border border-[#e9ebf5]">
-                <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-medium text-[#343b60]">
+              <details className="mt-5 rounded-xl border border-[#e6e8eb]">
+                <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-medium text-[#2f3b46]">
                   <ArrowLeftRight size={17} />
                   Historique du produit (
                   {alert.movement.product.stockMovements.length} mouvements)
                 </summary>
 
-                <div className="border-t border-[#e9ebf5] px-4 py-3">
+                <div className="border-t border-[#e6e8eb] px-4 py-3">
                   {alert.movement.product.stockMovements.length === 0 ? (
                     <p className="text-sm text-[#9298b4]">
                       Aucun historique disponible.
@@ -402,9 +402,9 @@ export default function AlertsPage() {
                       {alert.movement.product.stockMovements.map((movement) => (
                         <li
                           key={movement.id}
-                          className="flex flex-wrap items-center justify-between gap-2 text-sm text-[#6b7194]"
+                          className="flex flex-wrap items-center justify-between gap-2 text-sm text-[#5f6b76]"
                         >
-                          <span className="font-medium text-[#343b60]">
+                          <span className="font-medium text-[#2f3b46]">
                             {getMovementLabel(movement.type)} · {movement.quantity}
                           </span>
                           <span>
@@ -433,10 +433,10 @@ export default function AlertsPage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="mt-5 border-t border-[#e9ebf5] pt-5">
+                  <div className="mt-5 border-t border-[#e6e8eb] pt-5">
                     <label
                       htmlFor={`alert-comment-${alert.id}`}
-                      className="mb-1.5 block text-sm text-[#343b60]"
+                      className="mb-1.5 block text-sm text-[#2f3b46]"
                     >
                       Commentaire d&apos;examen
                     </label>

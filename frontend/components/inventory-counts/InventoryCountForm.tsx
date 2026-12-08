@@ -90,7 +90,7 @@ function differenceClass(difference: number): string {
     return "text-red-600";
   }
 
-  return "text-[#6b7194]";
+  return "text-[#5f6b76]";
 }
 
 function formatDifference(difference: number): string {
@@ -303,14 +303,14 @@ export default function InventoryCountForm() {
     warehousesQuery.isError || productsQuery.isError || stockLevelsQuery.isError;
 
   const inputClass =
-    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] disabled:cursor-not-allowed disabled:opacity-60";
+    "w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] transition placeholder:text-[#9298b4] focus:border-[#1f5f5b] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] disabled:cursor-not-allowed disabled:opacity-60";
 
   return (
     <form className="space-y-6" onSubmit={handleSubmit}>
       <div>
         <label
           htmlFor="warehouse"
-          className="mb-2 block text-sm font-medium text-[#343b60]"
+          className="mb-2 block text-sm font-medium text-[#2f3b46]"
         >
           Entrepôt *
         </label>
@@ -372,13 +372,13 @@ export default function InventoryCountForm() {
       )}
 
       {selectedWarehouseId > 0 && !dataError && (
-        <div className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
-          <div className="flex flex-col gap-4 border-b border-[#e9ebf5] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="overflow-hidden rounded-2xl border border-[#e6e8eb] bg-white shadow-sm">
+          <div className="flex flex-col gap-4 border-b border-[#e6e8eb] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h3 className="text-base font-semibold text-[#0f1535]">
+              <h3 className="text-base font-semibold text-[#17212b]">
                 Produits de cet entrepôt
               </h3>
-              <p className="mt-1 text-xs text-[#6b7194]">
+              <p className="mt-1 text-xs text-[#5f6b76]">
                 Saisissez la quantité physique trouvée pour chaque produit compté.
               </p>
             </div>
@@ -389,7 +389,7 @@ export default function InventoryCountForm() {
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Rechercher par nom ou référence"
               aria-label="Rechercher un produit par nom ou référence"
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] sm:max-w-xs"
+              className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-3 py-2 text-sm text-[#17212b] transition placeholder:text-[#9298b4] focus:border-[#1f5f5b] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] sm:max-w-xs"
             />
           </div>
 
@@ -405,7 +405,7 @@ export default function InventoryCountForm() {
           ) : visibleRows.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
               <PackageSearch size={32} className="text-[#9298b4]" />
-              <p className="text-sm font-medium text-[#343b60]">
+              <p className="text-sm font-medium text-[#2f3b46]">
                 {rows.length === 0
                   ? "Aucun produit n'est disponible."
                   : "Aucun produit ne correspond à votre recherche."}
@@ -420,7 +420,7 @@ export default function InventoryCountForm() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[820px]">
                 <thead className="bg-[#f8f8fd]">
-                  <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
+                  <tr className="border-b border-[#e6e8eb] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
                     <th className="px-5 py-3">Produit</th>
                     <th className="px-5 py-3 text-right">Théorique</th>
                     <th className="px-5 py-3">Compté</th>
@@ -444,7 +444,7 @@ export default function InventoryCountForm() {
                         className="border-b border-[#f0f1f8] align-top last:border-0"
                       >
                         <td className="px-5 py-4">
-                          <p className="text-sm font-semibold text-[#0f1535]">
+                          <p className="text-sm font-semibold text-[#17212b]">
                             {product.name}
                           </p>
                           <p className="mt-0.5 text-xs text-[#9298b4]">
@@ -452,7 +452,7 @@ export default function InventoryCountForm() {
                           </p>
                         </td>
 
-                        <td className="px-5 py-4 text-right text-sm font-medium text-[#343b60]">
+                        <td className="px-5 py-4 text-right text-sm font-medium text-[#2f3b46]">
                           {theoreticalQty}
                         </td>
 
@@ -468,7 +468,7 @@ export default function InventoryCountForm() {
                             }
                             placeholder="Non compté"
                             aria-label={`Quantité comptée pour ${product.name}`}
-                            className="w-32 rounded-lg border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] transition focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
+                            className="w-32 rounded-lg border border-[#e6e8eb] bg-[#fafaff] px-3 py-2 text-sm text-[#17212b] transition focus:border-[#1f5f5b] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b]"
                           />
 
                           {rowError && (
@@ -503,7 +503,7 @@ export default function InventoryCountForm() {
                               }
                               placeholder="Expliquez l'écart"
                               aria-label={`Justification pour ${product.name}`}
-                              className="w-56 rounded-lg border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
+                              className="w-56 rounded-lg border border-[#e6e8eb] bg-[#fafaff] px-3 py-2 text-sm text-[#17212b] transition placeholder:text-[#9298b4] focus:border-[#1f5f5b] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b]"
                             />
                           ) : (
                             <span className="text-sm text-[#9298b4]">
@@ -532,10 +532,10 @@ export default function InventoryCountForm() {
       )}
 
       {selectedWarehouseId > 0 && countedRows.length > 0 && !dataError && (
-        <div className="flex flex-col gap-4 rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 rounded-2xl border border-[#e6e8eb] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-            <span className="text-[#6b7194]">
-              <span className="font-semibold text-[#0f1535]">
+            <span className="text-[#5f6b76]">
+              <span className="font-semibold text-[#17212b]">
                 {countedRows.length}
               </span>{" "}
               {countedRows.length === 1 ? "produit compté" : "produits comptés"}
@@ -545,7 +545,7 @@ export default function InventoryCountForm() {
               className={
                 discrepancyCount > 0
                   ? "font-semibold text-amber-600"
-                  : "text-[#6b7194]"
+                  : "text-[#5f6b76]"
               }
             >
               {discrepancyCount}{" "}
@@ -560,7 +560,7 @@ export default function InventoryCountForm() {
           <button
             type="submit"
             disabled={mutation.isPending || dataError}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#6d5ef0] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1f5f5b] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {mutation.isPending ? (
               "Création de l'inventaire..."

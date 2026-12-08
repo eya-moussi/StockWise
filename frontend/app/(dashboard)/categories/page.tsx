@@ -172,11 +172,11 @@ export default function CategoriesPage() {
     <div className="mx-auto max-w-7xl">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#0f1535]">
+          <h1 className="text-3xl font-bold tracking-tight text-[#17212b]">
             Catégories
           </h1>
 
-          <p className="mt-2 text-sm text-[#6b7194]">
+          <p className="mt-2 text-sm text-[#5f6b76]">
             Organisez vos produits par catégories.
           </p>
         </div>
@@ -184,7 +184,7 @@ export default function CategoriesPage() {
         <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
           <Link
             href="/categories/create"
-            className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#6d5ef0] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
+            className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#1f5f5b] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
           >
             <Plus size={18} />
             Ajouter une catégorie
@@ -196,14 +196,14 @@ export default function CategoriesPage() {
       {editingCategory && (
         <form
           onSubmit={handleUpdate}
-          className="mb-6 rounded-2xl border border-[#e9ebf5] bg-white p-6 shadow-sm"
+          className="mb-6 rounded-2xl border border-[#e6e8eb] bg-white p-6 shadow-sm"
         >
           <div className="mb-5 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-[#0f1535]">
+              <h2 className="text-lg font-semibold text-[#17212b]">
                 Modifier la catégorie
               </h2>
-              <p className="mt-1 text-sm text-[#6b7194]">
+              <p className="mt-1 text-sm text-[#5f6b76]">
                 Modifiez le nom de la catégorie sélectionnée.
               </p>
             </div>
@@ -212,7 +212,7 @@ export default function CategoriesPage() {
               type="button"
               onClick={closeEdit}
               aria-label="Fermer"
-              className="rounded-lg p-2 text-[#6b7194] hover:bg-[#f3f4fb]"
+              className="rounded-lg p-2 text-[#5f6b76] hover:bg-[#f6f7f8]"
             >
               <X size={20} aria-hidden="true" />
             </button>
@@ -220,7 +220,7 @@ export default function CategoriesPage() {
 
           <label
             htmlFor="edit-category-name"
-            className="mb-2 block text-sm font-medium text-[#343b60]"
+            className="mb-2 block text-sm font-medium text-[#2f3b46]"
           >
             Nom de la catégorie
           </label>
@@ -229,7 +229,7 @@ export default function CategoriesPage() {
             id="edit-category-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
+            className="w-full rounded-xl border border-[#e6e8eb] bg-[#fafaff] px-4 py-3 text-sm text-[#17212b] outline-none focus-visible:outline-2 focus-visible:outline-[#1f5f5b] focus:border-[#1f5f5b]"
             required
           />
 
@@ -239,11 +239,11 @@ export default function CategoriesPage() {
             </p>
           )}
 
-          <div className="mt-5 flex flex-wrap gap-3 border-t border-[#e9ebf5] pt-5">
+          <div className="mt-5 flex flex-wrap gap-3 border-t border-[#e6e8eb] pt-5">
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-[#6d5ef0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5b4ce0] disabled:opacity-50"
+              className="rounded-xl bg-[#1f5f5b] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5b4ce0] disabled:opacity-50"
             >
               {saving ? "Enregistrement..." : "Enregistrer"}
             </button>
@@ -251,7 +251,7 @@ export default function CategoriesPage() {
             <button
               type="button"
               onClick={closeEdit}
-              className="rounded-xl border border-[#e9ebf5] px-5 py-2.5 text-sm font-medium text-[#343b60] hover:bg-[#f3f4fb]"
+              className="rounded-xl border border-[#e6e8eb] px-5 py-2.5 text-sm font-medium text-[#2f3b46] hover:bg-[#f6f7f8]"
             >
               Annuler
             </button>
@@ -266,31 +266,31 @@ export default function CategoriesPage() {
         </p>
       )}
 
-      <div className="mb-5 flex items-center justify-between rounded-xl border border-[#e9ebf5] bg-white px-5 py-4 shadow-sm">
+      <div className="mb-5 flex items-center justify-between rounded-xl border border-[#e6e8eb] bg-white px-5 py-4 shadow-sm">
         <div>
-          <p className="text-sm font-medium text-[#343b60]">
+          <p className="text-sm font-medium text-[#2f3b46]">
             Nombre de catégories
           </p>
-          <p className="mt-1 text-2xl font-bold text-[#0f1535]">
+          <p className="mt-1 text-2xl font-bold text-[#17212b]">
             {categories.length}
           </p>
         </div>
 
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f0efff] text-[#6d5ef0]">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f3f8f7] text-[#1f5f5b]">
           <Tags size={22} />
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-[#e6e8eb] bg-white shadow-sm">
         {categories.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <Tags size={32} className="mx-auto mb-3 text-[#9298b4]" />
-            <p className="text-sm text-[#6b7194]">
+            <p className="text-sm text-[#5f6b76]">
               Aucune catégorie trouvée.
             </p>
             <Link
               href="/categories/create"
-              className="mt-4 inline-block text-sm font-semibold text-[#6d5ef0] hover:underline"
+              className="mt-4 inline-block text-sm font-semibold text-[#1f5f5b] hover:underline"
             >
               Ajouter votre première catégorie
             </Link>
@@ -299,7 +299,7 @@ export default function CategoriesPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[600px]">
               <thead className="bg-[#f8f8fd]">
-                <tr className="border-b border-[#e9ebf5] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
+                <tr className="border-b border-[#e6e8eb] text-left text-xs font-semibold uppercase tracking-wide text-[#9298b4]">
                   <th className="px-6 py-4">ID</th>
                   <th className="px-6 py-4">Nom de la catégorie</th>
                   {showActions ? (
@@ -318,7 +318,7 @@ export default function CategoriesPage() {
                       #{category.id}
                     </td>
 
-                    <td className="px-6 py-4 text-sm font-semibold text-[#0f1535]">
+                    <td className="px-6 py-4 text-sm font-semibold text-[#17212b]">
                       {category.name}
                     </td>
 
@@ -331,7 +331,7 @@ export default function CategoriesPage() {
                               onClick={() => openEdit(category)}
                               title="Modifier"
                               aria-label={`Modifier la catégorie ${category.name}`}
-                              className="rounded-lg p-2 text-[#6d5ef0] transition hover:bg-[#f0efff]"
+                              className="rounded-lg p-2 text-[#1f5f5b] transition hover:bg-[#f3f8f7]"
                             >
                               <Pencil size={17} aria-hidden="true" />
                             </button>
