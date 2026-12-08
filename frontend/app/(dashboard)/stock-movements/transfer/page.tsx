@@ -167,10 +167,14 @@ export default function TransferStockPage() {
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className="mb-2 block text-sm font-medium text-[#343b60]">
+            <label
+              htmlFor="transfer-product"
+              className="mb-2 block text-sm font-medium text-[#343b60]"
+            >
               Produit *
             </label>
             <select
+              id="transfer-product"
               value={productId}
               onChange={(event) => {
                 const next = event.target.value;
@@ -188,7 +192,7 @@ export default function TransferStockPage() {
                 }
               }}
               disabled={productsLoading}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0] disabled:opacity-60"
               required
             >
               <option value="">
@@ -212,10 +216,14 @@ export default function TransferStockPage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-[#343b60]">
+            <label
+              htmlFor="transfer-from-warehouse"
+              className="mb-2 block text-sm font-medium text-[#343b60]"
+            >
               Entrepôt source *
             </label>
             <select
+              id="transfer-from-warehouse"
               value={fromWarehouseId}
               onChange={(event) => {
                 const next = event.target.value;
@@ -236,7 +244,7 @@ export default function TransferStockPage() {
                 }
               }}
               disabled={warehousesLoading}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0] disabled:opacity-60"
               required
             >
               <option value="">
@@ -260,14 +268,18 @@ export default function TransferStockPage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-[#343b60]">
+            <label
+              htmlFor="transfer-to-warehouse"
+              className="mb-2 block text-sm font-medium text-[#343b60]"
+            >
               Entrepôt destination *
             </label>
             <select
+              id="transfer-to-warehouse"
               value={toWarehouseId}
               onChange={(event) => setToWarehouseId(event.target.value)}
               disabled={warehousesLoading}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0] disabled:opacity-60"
               required
             >
               <option value="">
@@ -284,23 +296,30 @@ export default function TransferStockPage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-[#343b60]">
+            <label
+              htmlFor="transfer-quantity"
+              className="mb-2 block text-sm font-medium text-[#343b60]"
+            >
               Quantité *
             </label>
             <input
+              id="transfer-quantity"
               type="number"
               min="1"
               step="1"
               value={quantity}
               onChange={(event) => setQuantity(event.target.value)}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
               required
             />
           </div>
         </div>
 
         {formError && (
-          <p className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <p
+            role="alert"
+            className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          >
             {formError}
           </p>
         )}

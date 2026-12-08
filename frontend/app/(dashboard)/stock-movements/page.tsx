@@ -91,6 +91,7 @@ export default function StockMovementsPage() {
     data: movements = [],
     isLoading,
     isError,
+    refetch,
   } = useQuery({
     queryKey: ["stock-movements", productId, warehouseId],
     queryFn: () =>
@@ -210,23 +211,25 @@ export default function StockMovementsPage() {
         <div className="flex items-center gap-3 rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 shadow-sm">
           <Search size={18} className="shrink-0 text-[#9298b4]" />
           <input
+            aria-label="Rechercher un mouvement"
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
               setPage(1);
             }}
             placeholder="Rechercher..."
-            className="w-full bg-transparent text-sm text-[#0f1535] outline-none placeholder:text-[#9298b4]"
+            className="w-full bg-transparent text-sm text-[#0f1535] placeholder:text-[#9298b4]"
           />
         </div>
 
         <select
+          aria-label="Filtrer par produit"
           value={productId}
           onChange={(event) => {
             setProductId(event.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 text-sm text-[#343b60] outline-none focus:border-[#6d5ef0]"
+          className="rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 text-sm text-[#343b60] focus:border-[#6d5ef0]"
         >
           <option value="">Tous les produits</option>
           {products.map((product) => (
@@ -237,12 +240,13 @@ export default function StockMovementsPage() {
         </select>
 
         <select
+          aria-label="Filtrer par entrepôt"
           value={warehouseId}
           onChange={(event) => {
             setWarehouseId(event.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 text-sm text-[#343b60] outline-none focus:border-[#6d5ef0]"
+          className="rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 text-sm text-[#343b60] focus:border-[#6d5ef0]"
         >
           <option value="">Tous les entrepôts</option>
           {warehouses.map((warehouse) => (
@@ -255,8 +259,15 @@ export default function StockMovementsPage() {
 
       {/* Erreur */}
       {isError && (
-        <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
-          Impossible de charger les mouvements. Vérifiez la connexion au backend et votre authentification.
+        <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+          <p>Impossible de charger les mouvements. Vérifiez la connexion au backend et votre authentification.</p>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="mt-3 rounded-lg border border-red-200 bg-white px-3 py-2 font-medium transition-colors hover:bg-red-100"
+          >
+            Réessayer
+          </button>
         </div>
       )}
 
@@ -285,7 +296,7 @@ export default function StockMovementsPage() {
                     Chargement des mouvements...
                   </td>
                 </tr>
-              ) : filteredMovements.length === 0 ? (
+              ) : isError ? null : filteredMovements.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="px-6 py-12 text-center text-sm text-[#9298b4]">
                     Aucun mouvement trouvé.

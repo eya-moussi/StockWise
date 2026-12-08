@@ -85,7 +85,7 @@ export default function AlertsPage() {
     to: to || undefined,
   };
 
-  const { data: alerts = [], isLoading, isError } = useQuery({
+  const { data: alerts = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["alerts", filters],
     queryFn: () => alertsService.getAll(filters),
   });
@@ -131,7 +131,7 @@ export default function AlertsPage() {
   }
 
   const fieldClass =
-    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-3 py-2.5 text-sm text-[#0f1535] outline-none transition placeholder:text-[#9298b4] focus:border-[#6d5ef0]";
+    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-3 py-2.5 text-sm text-[#0f1535] transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0]";
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -154,10 +154,14 @@ export default function AlertsPage() {
       <div className="mb-6 rounded-2xl border border-[#e9ebf5] bg-white p-5 shadow-sm">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <div>
-            <label className="mb-1.5 block text-sm text-[#343b60]">
+            <label
+              htmlFor="alert-filter-status"
+              className="mb-1.5 block text-sm text-[#343b60]"
+            >
               Statut
             </label>
             <select
+              id="alert-filter-status"
               value={status}
               onChange={(event) => {
                 setStatus(event.target.value as AlertStatus | "");
@@ -173,10 +177,14 @@ export default function AlertsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm text-[#343b60]">
+            <label
+              htmlFor="alert-filter-product-id"
+              className="mb-1.5 block text-sm text-[#343b60]"
+            >
               ID produit
             </label>
             <input
+              id="alert-filter-product-id"
               type="number"
               min={1}
               placeholder="Ex. 4"
@@ -190,10 +198,14 @@ export default function AlertsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm text-[#343b60]">
+            <label
+              htmlFor="alert-filter-from"
+              className="mb-1.5 block text-sm text-[#343b60]"
+            >
               Depuis
             </label>
             <input
+              id="alert-filter-from"
               type="datetime-local"
               value={from}
               onChange={(event) => {
@@ -205,10 +217,14 @@ export default function AlertsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm text-[#343b60]">
+            <label
+              htmlFor="alert-filter-to"
+              className="mb-1.5 block text-sm text-[#343b60]"
+            >
               Jusqu&apos;au
             </label>
             <input
+              id="alert-filter-to"
               type="datetime-local"
               value={to}
               onChange={(event) => {
@@ -235,8 +251,21 @@ export default function AlertsPage() {
           Chargement des alertes...
         </div>
       ) : isError ? (
-        <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-sm text-red-600 shadow-sm">
-          Impossible de charger les alertes.
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-100 bg-red-50 p-6 text-sm text-red-600 shadow-sm"
+        >
+          <p>
+            Impossible de charger les alertes. Vérifiez la connexion au backend
+            et votre authentification.
+          </p>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="mt-3 rounded-lg border border-red-200 bg-white px-3 py-2 font-medium text-red-600 transition-colors hover:bg-red-100"
+          >
+            Réessayer
+          </button>
         </div>
       ) : alerts.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#d9dcef] bg-white p-12 text-center">
@@ -364,10 +393,14 @@ export default function AlertsPage() {
                   </div>
                 ) : (
                   <div className="mt-5 border-t border-[#e9ebf5] pt-5">
-                    <label className="mb-1.5 block text-sm text-[#343b60]">
+                    <label
+                      htmlFor={`alert-comment-${alert.id}`}
+                      className="mb-1.5 block text-sm text-[#343b60]"
+                    >
                       Commentaire d&apos;examen
                     </label>
                     <textarea
+                      id={`alert-comment-${alert.id}`}
                       rows={2}
                       maxLength={1000}
                       placeholder="Expliquez votre décision"

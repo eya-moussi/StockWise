@@ -50,7 +50,7 @@ export default function UsersPage() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [page, setPage] = useState(1);
 
-  const { data: users = [], isLoading, isError } = useQuery({
+  const { data: users = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["users"],
     queryFn: usersService.getAll,
   });
@@ -204,7 +204,7 @@ export default function UsersPage() {
 
   if (isError) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
         <div className="mb-2 flex items-center gap-2 font-semibold">
           <ShieldAlert size={18} />
           Accès refusé ou erreur de chargement
@@ -213,12 +213,19 @@ export default function UsersPage() {
           Cette page est réservée aux administrateurs. Vérifiez votre rôle
           et la connexion au serveur.
         </p>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="mt-3 rounded-lg border border-red-200 bg-white px-3 py-2 font-medium transition-colors hover:bg-red-100"
+        >
+          Réessayer
+        </button>
       </div>
     );
   }
 
   const fieldClass =
-    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]";
+    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]";
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -361,7 +368,7 @@ export default function UsersPage() {
                 className="rounded-lg p-1.5 text-[#6b7194] transition hover:bg-[#f3f4fb]"
                 aria-label="Fermer"
               >
-                <X size={20} />
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
 
@@ -413,6 +420,7 @@ export default function UsersPage() {
                 <div className="relative">
                   <KeyRound
                     size={16}
+                    aria-hidden="true"
                     className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#9298b4]"
                   />
                   <input

@@ -188,9 +188,9 @@ export default function CreateStockMovementPage() {
       >
         {/* Type de mouvement */}
         <div className="mb-7">
-          <label className="mb-3 block text-sm font-semibold text-[#343b60]">
+          <p className="mb-3 block text-sm font-semibold text-[#343b60]">
             Type de mouvement
-          </label>
+          </p>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <button
@@ -244,10 +244,14 @@ export default function CreateStockMovementPage() {
         <div className="grid gap-5 sm:grid-cols-2">
           {/* Produit */}
           <div>
-            <label className="mb-2 block text-sm font-medium text-[#343b60]">
+            <label
+              htmlFor="movement-product"
+              className="mb-2 block text-sm font-medium text-[#343b60]"
+            >
               Produit *
             </label>
             <select
+              id="movement-product"
               value={productId}
               onChange={(event) => {
                 const next = event.target.value;
@@ -267,7 +271,7 @@ export default function CreateStockMovementPage() {
                 }
               }}
               disabled={productsLoading}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0] disabled:opacity-60"
               required
             >
               <option value="">
@@ -292,10 +296,14 @@ export default function CreateStockMovementPage() {
 
           {/* Entrepôt */}
           <div>
-            <label className="mb-2 block text-sm font-medium text-[#343b60]">
+            <label
+              htmlFor="movement-warehouse"
+              className="mb-2 block text-sm font-medium text-[#343b60]"
+            >
               Entrepôt *
             </label>
             <select
+              id="movement-warehouse"
               value={warehouseId}
               onChange={(event) => {
                 const next = event.target.value;
@@ -315,7 +323,7 @@ export default function CreateStockMovementPage() {
                 }
               }}
               disabled={warehousesLoading}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0] disabled:opacity-60"
               required
             >
               <option value="">
@@ -340,17 +348,21 @@ export default function CreateStockMovementPage() {
 
           {/* Emplacement */}
           <div>
-            <label className="mb-2 block text-sm font-medium text-[#343b60]">
+            <label
+              htmlFor="movement-location"
+              className="mb-2 block text-sm font-medium text-[#343b60]"
+            >
               Emplacement {locationRequired ? "*" : "(facultatif)"}
             </label>
             <select
+              id="movement-location"
               value={locationId}
               onChange={(event) => setLocationId(event.target.value)}
               required={locationRequired}
               disabled={
                 !warehouseId || locationsLoading || locations.length === 0
               }
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0] disabled:opacity-60"
             >
               <option value="">
                 {!warehouseId
@@ -371,23 +383,30 @@ export default function CreateStockMovementPage() {
 
           {/* Quantité */}
           <div>
-            <label className="mb-2 block text-sm font-medium text-[#343b60]">
+            <label
+              htmlFor="movement-quantity"
+              className="mb-2 block text-sm font-medium text-[#343b60]"
+            >
               Quantité *
             </label>
             <input
+              id="movement-quantity"
               type="number"
               min="1"
               step="1"
               value={quantity}
               onChange={(event) => setQuantity(event.target.value)}
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
               required
             />
           </div>
         </div>
 
         {formError && (
-          <p className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <p
+            role="alert"
+            className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          >
             {formError}
           </p>
         )}

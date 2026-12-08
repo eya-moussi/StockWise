@@ -62,13 +62,15 @@ export default function WarehousesPage() {
   const [page, setPage] = useState(1);
 
   const {
-    data: warehouses = [],
+    data: warehousesData,
     isLoading,
     isError,
+    refetch,
   } = useQuery({
     queryKey: ["warehouses"],
     queryFn: warehousesService.getAll,
   });
+  const warehouses = warehousesData ?? [];
 
   const filteredWarehouses = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
@@ -173,7 +175,7 @@ export default function WarehousesPage() {
     }
   }
 
-  if (isLoading) {
+  if (isLoading && !warehousesData) {
     return (
       <div className="py-10 text-center text-[#6b7194]">
         Chargement des entrepôts...
@@ -183,9 +185,15 @@ export default function WarehousesPage() {
 
   if (isError) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
-        Impossible de charger les entrepôts. Vérifiez la connexion au backend
-        et votre authentification.
+      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+        <p>Impossible de charger les entrepôts. Vérifiez la connexion au backend et votre authentification.</p>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="mt-3 rounded-lg border border-red-200 bg-white px-3 py-2 font-medium transition-colors hover:bg-red-100"
+        >
+          Réessayer
+        </button>
       </div>
     );
   }
@@ -243,30 +251,38 @@ export default function WarehousesPage() {
               aria-label="Fermer"
               className="rounded-lg p-2 text-[#6b7194] hover:bg-[#f3f4fb]"
             >
-              <X size={20} />
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium text-[#343b60]">
+              <label
+                htmlFor="warehouse-edit-name"
+                className="mb-2 block text-sm font-medium text-[#343b60]"
+              >
                 Nom de l&apos;entrepôt
               </label>
               <input
+                id="warehouse-edit-name"
                 value={form.name}
                 onChange={(event) =>
                   setForm({ ...form, name: event.target.value })
                 }
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
                 required
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-[#343b60]">
+              <label
+                htmlFor="warehouse-edit-type"
+                className="mb-2 block text-sm font-medium text-[#343b60]"
+              >
                 Type d&apos;entrepôt
               </label>
               <select
+                id="warehouse-edit-type"
                 value={form.type}
                 onChange={(event) =>
                   setForm({
@@ -274,7 +290,7 @@ export default function WarehousesPage() {
                     type: event.target.value as WarehouseType,
                   })
                 }
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
                 required
               >
                 {warehouseTypes.map((type) => (
@@ -286,22 +302,26 @@ export default function WarehousesPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-2 block text-sm font-medium text-[#343b60]">
+              <label
+                htmlFor="warehouse-edit-description"
+                className="mb-2 block text-sm font-medium text-[#343b60]"
+              >
                 Description (facultative)
               </label>
               <textarea
+                id="warehouse-edit-description"
                 value={form.description}
                 onChange={(event) =>
                   setForm({ ...form, description: event.target.value })
                 }
                 rows={3}
-                className="w-full resize-y rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                className="w-full resize-y rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
               />
             </div>
           </div>
 
           {formError && (
-            <p className="mt-4 text-sm text-red-600">{formError}</p>
+            <p role="alert" className="mt-4 text-sm text-red-600">{formError}</p>
           )}
 
           <div className="mt-6 flex flex-wrap gap-3 border-t border-[#e9ebf5] pt-5">
@@ -327,20 +347,25 @@ export default function WarehousesPage() {
 
       {/* Recherche */}
       <div className="mb-5 flex items-center gap-3 rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 shadow-sm sm:max-w-md">
-        <Search size={19} className="shrink-0 text-[#9298b4]" />
+        <Search size={19} className="shrink-0 text-[#9298b4]" aria-hidden="true" />
         <input
+          type="search"
           value={search}
           onChange={(event) => {
             setSearch(event.target.value);
             setPage(1);
           }}
           placeholder="Rechercher un entrepôt..."
-          className="w-full bg-transparent text-sm text-[#0f1535] outline-none placeholder:text-[#9298b4]"
+          aria-label="Rechercher un entrepôt"
+          className="w-full bg-transparent text-sm text-[#0f1535] placeholder:text-[#9298b4] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
         />
       </div>
 
       {pageError && (
-        <p className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <p
+          role="alert"
+          className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
           {pageError}
         </p>
       )}
@@ -403,9 +428,10 @@ export default function WarehousesPage() {
                         <Link
                           href={`/warehouses/${warehouse.id}/locations`}
                           title="Gérer les emplacements"
+                          aria-label={`Gérer les emplacements de l'entrepôt ${warehouse.name}`}
                           className="rounded-lg p-2 text-[#6b7194] transition hover:bg-[#f3f4fb] hover:text-[#6d5ef0]"
                         >
-                          <MapPin size={17} />
+                          <MapPin size={17} aria-hidden="true" />
                         </Link>
 
                         <RoleGate allowedRoles={["ADMIN", "STOCK_MANAGER"]}>
@@ -413,9 +439,10 @@ export default function WarehousesPage() {
                           type="button"
                           onClick={() => openEdit(warehouse)}
                           title="Modifier"
+                          aria-label={`Modifier l'entrepôt ${warehouse.name}`}
                           className="rounded-lg p-2 text-[#6d5ef0] transition hover:bg-[#f0efff]"
                         >
-                          <Pencil size={17} />
+                          <Pencil size={17} aria-hidden="true" />
                         </button>
                         </RoleGate>
 
@@ -425,9 +452,10 @@ export default function WarehousesPage() {
                           disabled={deletingId === warehouse.id}
                           onClick={() => handleDelete(warehouse)}
                           title="Supprimer"
+                          aria-label={`Supprimer l'entrepôt ${warehouse.name}`}
                           className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 disabled:opacity-40"
                         >
-                          <Trash2 size={17} />
+                          <Trash2 size={17} aria-hidden="true" />
                         </button>
                         </RoleGate>
                       </div>

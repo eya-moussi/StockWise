@@ -303,7 +303,7 @@ export default function InventoryCountForm() {
     warehousesQuery.isError || productsQuery.isError || stockLevelsQuery.isError;
 
   const inputClass =
-    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] disabled:cursor-not-allowed disabled:opacity-60";
+    "w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] disabled:cursor-not-allowed disabled:opacity-60";
 
   return (
     <form className="space-y-6" onSubmit={handleSubmit}>
@@ -388,7 +388,8 @@ export default function InventoryCountForm() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by name or reference"
-              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] outline-none transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] sm:max-w-xs"
+              aria-label="Rechercher un produit par nom ou référence"
+              className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] sm:max-w-xs"
             />
           </div>
 
@@ -466,8 +467,8 @@ export default function InventoryCountForm() {
                               updateCount(product.id, event.target.value)
                             }
                             placeholder="Not counted"
-                            aria-label={`Counted quantity for ${product.name}`}
-                            className="w-32 rounded-lg border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]"
+                            aria-label={`Quantité comptée pour ${product.name}`}
+                            className="w-32 rounded-lg border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] transition focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
                           />
 
                           {rowError && (
@@ -501,8 +502,8 @@ export default function InventoryCountForm() {
                                 )
                               }
                               placeholder="Explain the discrepancy"
-                              aria-label={`Justification for ${product.name}`}
-                              className="w-56 rounded-lg border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] outline-none transition placeholder:text-[#9298b4] focus:border-[#6d5ef0]"
+                              aria-label={`Justification pour ${product.name}`}
+                              className="w-56 rounded-lg border border-[#e9ebf5] bg-[#fafaff] px-3 py-2 text-sm text-[#0f1535] transition placeholder:text-[#9298b4] focus:border-[#6d5ef0] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0]"
                             />
                           ) : (
                             <span className="text-sm text-[#9298b4]">
@@ -521,8 +522,11 @@ export default function InventoryCountForm() {
       )}
 
       {error && (
-        <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          <AlertCircle size={18} className="mt-0.5 shrink-0" />
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+        >
+          <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}

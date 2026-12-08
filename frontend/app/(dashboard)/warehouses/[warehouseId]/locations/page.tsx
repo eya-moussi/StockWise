@@ -221,49 +221,61 @@ export default function LocationsPage() {
                 aria-label="Annuler la modification"
                 className="rounded-lg p-2 text-[#6b7194] hover:bg-[#f3f4fb]"
               >
-                <X size={20} />
+                <X size={20} aria-hidden="true" />
               </button>
             )}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium text-[#343b60]">
+              <label
+                htmlFor="location-code"
+                className="mb-2 block text-sm font-medium text-[#343b60]"
+              >
                 Code *
               </label>
               <input
+                id="location-code"
                 value={form.code}
                 onChange={(event) =>
                   setForm({ ...form, code: event.target.value })
                 }
                 placeholder="Ex. : A-01"
                 maxLength={30}
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
                 required
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-[#343b60]">
+              <label
+                htmlFor="location-name"
+                className="mb-2 block text-sm font-medium text-[#343b60]"
+              >
                 Nom *
               </label>
               <input
+                id="location-name"
                 value={form.name}
                 onChange={(event) =>
                   setForm({ ...form, name: event.target.value })
                 }
                 placeholder="Ex. : Allée A - Rangée 01"
                 maxLength={100}
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
                 required
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-2 block text-sm font-medium text-[#343b60]">
+              <label
+                htmlFor="location-description"
+                className="mb-2 block text-sm font-medium text-[#343b60]"
+              >
                 Description (facultative)
               </label>
               <textarea
+                id="location-description"
                 value={form.description}
                 onChange={(event) =>
                   setForm({ ...form, description: event.target.value })
@@ -271,13 +283,16 @@ export default function LocationsPage() {
                 placeholder="Précisions sur cet emplacement..."
                 maxLength={500}
                 rows={2}
-                className="w-full resize-y rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                className="w-full resize-y rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
               />
             </div>
           </div>
 
           {formError && (
-            <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <p
+              role="alert"
+              className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+            >
               {formError}
             </p>
           )}
@@ -310,7 +325,10 @@ export default function LocationsPage() {
       </RoleGate>
 
       {pageError && (
-        <p className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <p
+          role="alert"
+          className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
           {pageError}
         </p>
       )}
@@ -400,9 +418,10 @@ export default function LocationsPage() {
                               type="button"
                               onClick={() => openEdit(location)}
                               title="Modifier"
+                              aria-label={`Modifier l'emplacement ${location.code}`}
                               className="rounded-lg p-2 text-[#6d5ef0] transition hover:bg-[#f0efff]"
                             >
-                              <Pencil size={17} />
+                              <Pencil size={17} aria-hidden="true" />
                             </button>
                           </RoleGate>
 
@@ -412,9 +431,10 @@ export default function LocationsPage() {
                               disabled={deletingId === location.id}
                               onClick={() => handleDelete(location)}
                               title="Supprimer"
+                              aria-label={`Supprimer l'emplacement ${location.code}`}
                               className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 disabled:opacity-40"
                             >
-                              <Trash2 size={17} />
+                              <Trash2 size={17} aria-hidden="true" />
                             </button>
                           </RoleGate>
                         </div>

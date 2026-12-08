@@ -5,9 +5,9 @@ import { useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import {
-  Tags,
   Plus,
   Pencil,
+  Tags,
   Trash2,
   X,
 } from "lucide-react";
@@ -48,6 +48,7 @@ export default function CategoriesPage() {
     data: categories = [],
     isLoading,
     isError,
+    refetch,
   } = useQuery({
     queryKey: ["categories"],
     queryFn: categoriesService.getAll,
@@ -149,8 +150,15 @@ export default function CategoriesPage() {
 
   if (isError) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
-        Impossible de charger les catégories. Vérifiez la connexion au backend et votre authentification.
+      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+        <p>Impossible de charger les catégories. Vérifiez la connexion au backend et votre authentification.</p>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="mt-3 rounded-lg border border-red-200 bg-white px-3 py-2 font-medium transition-colors hover:bg-red-100"
+        >
+          Réessayer
+        </button>
       </div>
     );
   }
@@ -206,7 +214,7 @@ export default function CategoriesPage() {
               aria-label="Fermer"
               className="rounded-lg p-2 text-[#6b7194] hover:bg-[#f3f4fb]"
             >
-              <X size={20} />
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
 
@@ -221,12 +229,12 @@ export default function CategoriesPage() {
             id="edit-category-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+            className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] focus:border-[#6d5ef0]"
             required
           />
 
           {formError && (
-            <p className="mt-3 text-sm text-red-600">
+            <p role="alert" className="mt-3 text-sm text-red-600">
               {formError}
             </p>
           )}
@@ -322,9 +330,10 @@ export default function CategoriesPage() {
                               type="button"
                               onClick={() => openEdit(category)}
                               title="Modifier"
+                              aria-label={`Modifier la catégorie ${category.name}`}
                               className="rounded-lg p-2 text-[#6d5ef0] transition hover:bg-[#f0efff]"
                             >
-                              <Pencil size={17} />
+                              <Pencil size={17} aria-hidden="true" />
                             </button>
                           </RoleGate>
 
@@ -334,9 +343,10 @@ export default function CategoriesPage() {
                               disabled={deletingId === category.id}
                               onClick={() => handleDelete(category)}
                               title="Supprimer"
+                              aria-label={`Supprimer la catégorie ${category.name}`}
                               className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 disabled:opacity-40"
                             >
-                              <Trash2 size={17} />
+                              <Trash2 size={17} aria-hidden="true" />
                             </button>
                           </RoleGate>
                         </div>

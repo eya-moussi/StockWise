@@ -88,7 +88,7 @@ export default function CreateCategoryPage() {
             onChange={(event) => setName(event.target.value)}
             placeholder="Ex. Informatique"
             maxLength={100}
-            className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none transition focus:border-[#6d5ef0]"
+            className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus-visible:outline-2 focus-visible:outline-[#6d5ef0] transition focus:border-[#6d5ef0]"
             required
           />
         </div>

@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search, Plus, Pencil, Trash2, X, Package } from "lucide-react";
 
-import { productsService, Product } from "@/services/products";
+import { productsService, Product, ProductsResponse } from "@/services/products";
 import { categoriesService } from "@/services/categories";
 import RoleGate from "@/components/RoleGate";
 import {
@@ -38,6 +38,7 @@ export default function ProductsPage() {
   const showActions = role === "ADMIN" || role === "STOCK_MANAGER";
 
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [form, setForm] = useState<ProductForm>(initialForm);
@@ -46,18 +47,28 @@ export default function ProductsPage() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [pageError, setPageError] = useState("");
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const {
     data,
     isLoading,
+    isFetching,
     isError,
+    refetch,
   } = useQuery({
-    queryKey: ["products", page, search],
-    queryFn: () =>
-      productsService.getAll({
+    queryKey: ["products", page, debouncedSearch],
+    queryFn: () => productsService.getAll({
         page,
         limit: 10,
-        search,
+        search: debouncedSearch,
       }),
+    placeholderData: keepPreviousData<ProductsResponse>,
   });
 
   const {
@@ -163,7 +174,7 @@ export default function ProductsPage() {
     }
   }
 
-  if (isLoading) {
+  if (isLoading && !data) {
     return (
       <div className="py-10 text-center text-[#6b7194]">
         Chargement des produits...
@@ -171,11 +182,17 @@ export default function ProductsPage() {
     );
   }
 
-  if (isError) {
+  if (isError && !data) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
-        Impossible de charger les produits. Vérifiez la connexion au backend
-        et votre authentification.
+      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+        <p>Impossible de charger les produits. Vérifiez la connexion au backend et votre authentification.</p>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="mt-3 rounded-lg border border-red-200 bg-white px-3 py-2 font-medium transition-colors hover:bg-red-100"
+        >
+          Réessayer
+        </button>
       </div>
     );
   }
@@ -186,7 +203,7 @@ export default function ProductsPage() {
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="mb-2 flex items-center gap-2 text-sm text-[#6b7194]">
-            <Package size={17} />
+            <Package size={17} aria-hidden="true" />
             Gestion du stock
           </div>
 
@@ -204,7 +221,7 @@ export default function ProductsPage() {
             href="/products/create"
             className="inline-flex w-fit items-center gap-2 rounded-xl bg-[#6d5ef0] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4ce0]"
           >
-            <Plus size={18} />
+            <Plus size={18} aria-hidden="true" />
             Ajouter un produit
           </Link>
         </RoleGate>
@@ -233,44 +250,56 @@ export default function ProductsPage() {
               aria-label="Fermer"
               className="rounded-lg p-2 text-[#6b7194] hover:bg-[#f3f4fb]"
             >
-              <X size={20} />
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-2 block text-sm font-medium text-[#343b60]">
+              <label
+                htmlFor="product-reference"
+                className="mb-2 block text-sm font-medium text-[#343b60]"
+              >
                 Référence
               </label>
               <input
+                id="product-reference"
                 value={form.reference}
                 onChange={(event) =>
                   setForm({ ...form, reference: event.target.value })
                 }
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] focus:border-[#6d5ef0]"
                 required
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-[#343b60]">
+              <label
+                htmlFor="product-name"
+                className="mb-2 block text-sm font-medium text-[#343b60]"
+              >
                 Nom du produit
               </label>
               <input
+                id="product-name"
                 value={form.name}
                 onChange={(event) =>
                   setForm({ ...form, name: event.target.value })
                 }
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] focus:border-[#6d5ef0]"
                 required
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-[#343b60]">
+              <label
+                htmlFor="product-min-stock"
+                className="mb-2 block text-sm font-medium text-[#343b60]"
+              >
                 Stock minimum
               </label>
               <input
+                id="product-min-stock"
                 type="number"
                 min="0"
                 step="1"
@@ -278,22 +307,26 @@ export default function ProductsPage() {
                 onChange={(event) =>
                   setForm({ ...form, minStock: event.target.value })
                 }
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0]"
+                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] focus:border-[#6d5ef0]"
                 required
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-[#343b60]">
+              <label
+                htmlFor="product-category"
+                className="mb-2 block text-sm font-medium text-[#343b60]"
+              >
                 Catégorie
               </label>
               <select
+                id="product-category"
                 value={form.categoryId}
                 onChange={(event) =>
                   setForm({ ...form, categoryId: event.target.value })
                 }
                 disabled={categoriesLoading || categories.length === 0}
-                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] outline-none focus:border-[#6d5ef0] disabled:opacity-60"
+                className="w-full rounded-xl border border-[#e9ebf5] bg-[#fafaff] px-4 py-3 text-sm text-[#0f1535] focus:border-[#6d5ef0] disabled:opacity-60"
                 required
               >
                 <option value="">Sélectionner une catégorie</option>
@@ -307,7 +340,9 @@ export default function ProductsPage() {
           </div>
 
           {formError && (
-            <p className="mt-4 text-sm text-red-600">{formError}</p>
+            <p role="alert" className="mt-4 text-sm text-red-600">
+              {formError}
+            </p>
           )}
 
           <div className="mt-6 flex flex-wrap gap-3 border-t border-[#e9ebf5] pt-5">
@@ -333,26 +368,53 @@ export default function ProductsPage() {
 
       {/* Recherche */}
       <div className="mb-5 flex items-center gap-3 rounded-xl border border-[#e9ebf5] bg-white px-4 py-3 shadow-sm sm:max-w-md">
-        <Search size={19} className="shrink-0 text-[#9298b4]" />
+        <Search size={19} className="shrink-0 text-[#9298b4]" aria-hidden="true" />
         <input
+          type="search"
           value={search}
           onChange={(event) => {
             setSearch(event.target.value);
             setPage(1);
           }}
           placeholder="Rechercher par référence ou nom..."
-          className="w-full bg-transparent text-sm text-[#0f1535] outline-none placeholder:text-[#9298b4]"
+          aria-label="Rechercher un produit par référence ou par nom"
+          className="w-full bg-transparent text-sm text-[#0f1535] placeholder:text-[#9298b4]"
         />
       </div>
 
       {pageError && (
-        <p className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           {pageError}
         </p>
       )}
 
+      {isError && data ? (
+        <div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          <p>
+            Impossible de rafraîchir les produits. Affichage des dernières données
+            connues.
+          </p>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="mt-3 rounded-lg border border-amber-200 bg-white px-3 py-2 font-medium transition-colors hover:bg-amber-100"
+          >
+            Réessayer
+          </button>
+        </div>
+      ) : null}
+
       {/* Tableau */}
       <div className="overflow-hidden rounded-2xl border border-[#e9ebf5] bg-white shadow-sm">
+        {isFetching && !isLoading ? (
+          <p
+            role="status"
+            aria-live="polite"
+            className="border-b border-[#e9ebf5] bg-[#fafaff] px-6 py-2 text-xs text-[#6b7194]"
+          >
+            Mise à jour des produits...
+          </p>
+        ) : null}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px]">
             <thead className="bg-[#f8f8fd]">
@@ -368,7 +430,7 @@ export default function ProductsPage() {
             </thead>
 
             <tbody>
-              {products.length === 0 ? (
+              {isError ? null : products.length === 0 ? (
                 <tr>
                   <td
                     colSpan={showActions ? 5 : 4}
@@ -407,9 +469,10 @@ export default function ProductsPage() {
                               type="button"
                               onClick={() => openEdit(product)}
                               title="Modifier"
+                              aria-label={`Modifier ${product.name}`}
                               className="rounded-lg p-2 text-[#6d5ef0] transition hover:bg-[#f0efff]"
                             >
-                              <Pencil size={17} />
+                              <Pencil size={17} aria-hidden="true" />
                             </button>
                           </RoleGate>
 
@@ -419,9 +482,10 @@ export default function ProductsPage() {
                               disabled={deletingId === product.id}
                               onClick={() => handleDelete(product)}
                               title="Supprimer"
+                              aria-label={`Supprimer ${product.name}`}
                               className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 disabled:opacity-40"
                             >
-                              <Trash2 size={17} />
+                              <Trash2 size={17} aria-hidden="true" />
                             </button>
                           </RoleGate>
                         </div>
